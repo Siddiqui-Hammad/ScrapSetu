@@ -16,6 +16,7 @@ out/
 .env
 */.env
 *.local
+.streamlit/secrets.toml
 
 # SQLite database files
 *.db

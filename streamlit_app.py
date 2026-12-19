@@ -18,8 +18,158 @@ import json
 import base64
 import html
 import io
+import os
+import re
+from pathlib import Path
 from PIL import Image
 import streamlit.components.v1 as components
+
+# -------------------------------------------------------------
+# 0. Gemini Vision Multimodal Scrap Inspection Helper
+# -------------------------------------------------------------
+def get_gemini_api_key() -> str:
+    """Resolve GEMINI_API_KEY securely from Streamlit Secrets, env vars, or local server/.env."""
+    try:
+        for key_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+            if key_name in st.secrets:
+                val = str(st.secrets[key_name]).strip()
+                if val and "your_" not in val.lower():
+                    return val
+    except Exception:
+        pass
+
+    for key_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        val = os.environ.get(key_name, "").strip()
+        if val and "your_" not in val.lower():
+            return val
+
+    try:
+        env_file = Path(__file__).resolve().parent / "server" / ".env"
+        if env_file.exists():
+            for line in env_file.read_text(encoding="utf-8").splitlines():
+                stripped = line.strip()
+                if stripped.startswith("GEMINI_API_KEY=") or stripped.startswith("GOOGLE_API_KEY="):
+                    val = stripped.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val and "your_" not in val.lower() and "placeholder" not in val.lower():
+                        return val
+    except Exception:
+        pass
+
+    return ""
+
+
+SCRAP_VISION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "is_recyclable_scrap": {"type": "boolean"},
+        "detected_item": {"type": "string"},
+        "detected_item_hi": {"type": "string"},
+        "detected_category": {
+            "type": "string",
+            "enum": ["plastic", "metal", "paper", "ewaste", "glass", "rubber", "others", "non_scrap"],
+        },
+        "category_matches_selected": {"type": "boolean"},
+        "confidence_pct": {"type": "number"},
+        "approx_weight_min_kg": {"type": "number"},
+        "approx_weight_max_kg": {"type": "number"},
+        "approx_weight_kg": {"type": "number"},
+        "estimated_rate_inr_per_kg": {"type": "number"},
+        "weight_reasoning_en": {"type": "string"},
+        "weight_reasoning_hi": {"type": "string"},
+        "observation_en": {"type": "string"},
+        "observation_hi": {"type": "string"},
+        "composition_en": {"type": "array", "items": {"type": "string"}},
+        "composition_hi": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": [
+        "is_recyclable_scrap",
+        "detected_item",
+        "detected_item_hi",
+        "detected_category",
+        "category_matches_selected",
+        "confidence_pct",
+        "approx_weight_min_kg",
+        "approx_weight_max_kg",
+        "approx_weight_kg",
+        "estimated_rate_inr_per_kg",
+        "weight_reasoning_en",
+        "weight_reasoning_hi",
+        "observation_en",
+        "observation_hi",
+        "composition_en",
+        "composition_hi",
+    ],
+}
+
+
+def inspect_scrap_with_gemini(img_bytes: bytes, selected_cat_id: str, selected_cat_name: str):
+    """Run real multimodal scrap inspection via Gemini Vision API (google-genai SDK).
+    Returns (result_dict | None, error_message | None).
+    """
+    api_key = get_gemini_api_key()
+    if not api_key:
+        return None, "NO_API_KEY"
+
+    try:
+        from google import genai
+    except ImportError:
+        return None, "google-genai package is not installed. Run: pip install google-genai"
+
+    try:
+        pil_img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
+        pil_img.thumbnail((1024, 1024))
+        buf = io.BytesIO()
+        pil_img.save(buf, format="JPEG", quality=85)
+        b64_data = base64.b64encode(buf.getvalue()).decode("utf-8")
+        mime_type = "image/jpeg"
+    except Exception as img_err:
+        return None, f"Could not process image bytes: {img_err}"
+
+    prompt = f"""You are ScrapSetu ScrapVision, a strict and honest recycling material inspector for India.
+Inspect the attached photograph carefully and identify what is ACTUALLY shown.
+
+The user selected category: "{selected_cat_id}" ({selected_cat_name}).
+
+Rules:
+1. Be 100% honest about what is in the image. DO NOT pretend the image matches the selected category if it does not.
+2. If the image shows a human/person/selfie, animal, empty room, wall, furniture without scrap, sky, screenshot of text, or any non-recyclable/non-scrap scene:
+   - Set is_recyclable_scrap = false
+   - Set detected_category = "non_scrap"
+   - Set category_matches_selected = false
+   - Set approx_weight_min_kg = 0, approx_weight_max_kg = 0, approx_weight_kg = 0, estimated_rate_inr_per_kg = 0
+   - Clearly describe what you actually see in observation_en and observation_hi.
+3. If the image shows recyclable scrap (plastic bottles/drums, metal wire/iron/aluminium/brass, paper/cardboard/newspaper, e-waste/PCB/appliances, glass bottles, rubber tyres, or mixed dry scrap):
+   - Set is_recyclable_scrap = true
+   - Choose the TRUE detected_category from: plastic, metal, paper, ewaste, glass, rubber, others.
+   - Set category_matches_selected = (detected_category == "{selected_cat_id}")
+   - Estimate an HONEST APPROXIMATE weight RANGE (approx_weight_min_kg, approx_weight_max_kg, and midpoint approx_weight_kg) using visual cues: count of visible items, relative size vs nearby reference objects (hand, floor tile, door, table, bottle size), material density, and loose vs compacted packing.
+   - Explain clearly in weight_reasoning_en and weight_reasoning_hi HOW you estimated this approximate weight and note that a single 2D photo only gives a rough guess.
+   - Provide realistic Indian scrap buying rate in INR/kg (estimated_rate_inr_per_kg): plastic ~18-35, paper ~12-18, iron/steel ~30-42, aluminium ~160-200, copper ~600-700, brass ~380-450, ewaste ~60-150, glass ~4-8, rubber ~10-16, others ~10-20.
+4. Keep composition_en and composition_hi concise strings (without leading bullet chars) with approx percentages summing to ~100%.
+5. Return ONLY valid JSON matching the requested schema."""
+
+    try:
+        client = genai.Client(api_key=api_key)
+        interaction = client.interactions.create(
+            model="gemini-4-hydrogen",
+            input=[
+                {"type": "text", "text": prompt},
+                {"type": "image", "data": b64_data, "mime_type": mime_type},
+            ],
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": SCRAP_VISION_SCHEMA,
+            },
+            store=False,
+        )
+        raw_text = (interaction.output_text or "").strip()
+        if raw_text.startswith("```"):
+            raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.DOTALL).strip()
+        parsed = json.loads(raw_text)
+        return parsed, None
+    except Exception as api_err:
+        return None, str(api_err)
 
 # -------------------------------------------------------------
 # 1. Page Configuration & Custom Luxury Dark SaaS Styling
@@ -1038,7 +1188,7 @@ if "kyc_records" not in st.session_state:
             "aadhaar_status": "Uploaded (Masked UIDAI Document)",
             "dl_status": "Uploaded (State Transport Permit)",
             "selfie_status": "Live Camera Snapshot Captured",
-            "status": "PENDING REVIEW ⏳",
+            "status": "PENDING REVIEW",
             "applied_date": "2026-10-12 11:30",
             "reviewed_by": None,
         },
@@ -1333,7 +1483,7 @@ if not st.session_state.is_logged_in:
                         "aadhaar_status": "Uploaded (Masked UIDAI Document)",
                         "dl_status": "Uploaded (State Transport Authority)",
                         "selfie_status": "Live Biometric Match 98.4%",
-                        "status": "PENDING REVIEW ⏳",
+                        "status": "PENDING REVIEW",
                         "applied_date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                         "reviewed_by": None,
                     }
@@ -1663,12 +1813,20 @@ if current_role == "HOUSEHOLD":
             # Material variables initialized strictly aligned with selected category
             mat_key = target_cat_id
             mat_name = selected_cat["name"][0]
-            conf = 98.0
+            conf = 0.0
             calc_wt = float(selected_cat["default_wt"])
+            wt_min_approx = round(max(0.5, calc_wt * 0.8), 1)
+            wt_max_approx = round(calc_wt * 1.2, 1)
             rate_val = float(selected_cat["rate"])
-            obs_text = tr(f"Computer vision inspection for {selected_cat['short_name']}. Surface dry and segregated.", f"कंप्यूटर विजन द्वारा {selected_cat['short_name']} सामग्री का निरीक्षण।")[0]
-            comp_breakdown = tr("• 95.0% Primary Recyclable Grade\n• 5.0% Residual", "• 95.0% प्राथमिक पुनर्चक्रण ग्रेड\n• 5.0% अवशेष")[0]
+            obs_text = tr(f"No image analyzed yet for {selected_cat['short_name']}.", f"{selected_cat['short_name']} के लिए अभी कोई फोटो विश्लेषित नहीं हुई है।")[0]
+            wt_reasoning_text = tr(
+                "Upload or capture a photo for Gemini Vision to estimate approximate weight from visible item count, relative size cues, material density, and packing density.",
+                "वस्तुओं की संख्या, सापेक्ष आकार, सामग्री घनत्व और पैकिंग के आधार पर अनुमानित वजन देखने के लिए फोटो अपलोड या कैप्चर करें।"
+            )[0]
+            comp_breakdown = tr("• ~95.0% Primary Recyclable Grade\n• ~5.0% Residual", "• ~95.0% प्राथमिक पुनर्चक्रण ग्रेड\n• ~5.0% अवशेष")[0]
             current_photo_uri = None
+            ai_status = "PENDING"  # PENDING | VERIFIED | MISMATCH | NON_SCRAP | NO_KEY | ERROR | BENCHMARK
+            ai_error_msg = ""
 
             if has_photo:
                 if up_img is not None:
@@ -1677,186 +1835,162 @@ if current_role == "HOUSEHOLD":
                     mime = getattr(up_img, "type", None) or ("image/png" if img_bytes.startswith(b"\x89PNG") else "image/jpeg")
                     current_photo_uri = f"data:{mime};base64,{b64_img}"
 
-                    try:
-                        pil_img = Image.open(io.BytesIO(img_bytes))
-                        w, h = pil_img.size
-                        thumb = pil_img.resize((50, 50)).convert("RGB")
-                        pxs = list(thumb.getdata())
-                        r_avg = sum(p[0] for p in pxs) / len(pxs)
-                        g_avg = sum(p[1] for p in pxs) / len(pxs)
-                        b_avg = sum(p[2] for p in pxs) / len(pxs)
-                        lum = (r_avg * 0.299) + (g_avg * 0.587) + (b_avg * 0.114)
+                    img_hash = hashlib.sha256(img_bytes).hexdigest()
+                    cache_key = f"{img_hash}:{target_cat_id}"
+                    if "gemini_vision_cache" not in st.session_state:
+                        st.session_state["gemini_vision_cache"] = {}
 
-                        # Category-Aware Automated Visual Inspection Engine (Guaranteed Alignment)
-                        if target_cat_id == "metal":
-                            mat_key = "metal"
-                            if r_avg > b_avg + 15 and r_avg > 95:
-                                mat_name = tr("Millberry Copper Wire (99.9% Electrolytic)", "शुद्ध मिलबेरी तांबे का तार (99.9%)")[0]
-                                rate_val = 685.0
-                                comp_breakdown = tr("• 99.2% Pure Electrolytic Copper\n• 0.8% Tin-Coated Strands", "• 99.2% शुद्ध इलेक्ट्रोलाइटिक कॉपर\n• 0.8% टिन लेपित तार")[0]
-                                calc_wt = round(max(3.0, min(35.0, (w * h) / 160000.0)), 1)
-                                obs_text = tr(
-                                    f"Computer vision detected bright stripped electrolytic copper coils (R={int(r_avg)}, G={int(g_avg)}, B={int(b_avg)}). Resolution {w}x{h} px. Surface clean, zero PVC burning residue. High bulk density 8.92 g/cm³ with estimated lot weight {calc_wt} kg.",
-                                    f"कंप्यूटर विजन में शुद्ध तांबे का तार देखा गया (R={int(r_avg)}, G={int(g_avg)}, B={int(b_avg)})। रिज़ॉल्यूशन {w}x{h} पिक्सल। पीवीसी अवशेष शून्य। आयतन घनत्व 8.92 g/cm³ और अनुमानित वजन {calc_wt} किग्रा।"
-                                )[0]
-                            elif r_avg > 115 and g_avg > 95 and b_avg < 90:
-                                mat_name = tr("Yellow Honey Brass Hardware & Castings", "हनी पीतल हार्डवेयर व पुर्जे")[0]
-                                rate_val = 420.0
-                                comp_breakdown = tr("• 65.0% Copper Solid Solution\n• 33.5% Zinc Metal\n• 1.5% Stabilizers", "• 65.0% तांबा\n• 33.5% जस्ता\n• 1.5% स्टेबलाइजर्स")[0]
-                                calc_wt = round(max(3.5, min(30.0, (w * h) / 170000.0)), 1)
-                                obs_text = tr(
-                                    f"Detected yellow brass hardware and machining turnings. Spectral chromaticity confirmed high copper-zinc alloy ratio (R={int(r_avg)}, G={int(g_avg)}, B={int(b_avg)}). Resolution {w}x{h} px with estimated lot weight {calc_wt} kg.",
-                                    f"पीतल के हार्डवेयर और पुर्जे देखे गए। तांबा-जस्ता मिश्र धातु की पुष्टि (R={int(r_avg)}, G={int(g_avg)}, B={int(b_avg)})। रिज़ॉल्यूशन {w}x{h} पिक्सल और अनुमानित वजन {calc_wt} किग्रा।"
-                                )[0]
-                            elif abs(r_avg - g_avg) < 30 and abs(g_avg - b_avg) < 30 and lum > 110:
-                                mat_name = tr("Aluminium Extrusions & Alloy Sections (6063)", "एल्युमिनियम सेक्शन व प्रोफाइल (6063)")[0]
-                                rate_val = 185.0
-                                comp_breakdown = tr("• 98.4% Aluminium 6063 Alloy\n• 1.6% Surface Passivation", "• 98.4% एल्युमिनियम 6063\n• 1.6% सतह कोटिंग")[0]
-                                calc_wt = round(max(4.0, min(28.0, (w * h) / 190000.0)), 1)
-                                obs_text = tr(
-                                    f"Detected clean architectural aluminium extrusion scrap and alloy sections. Silver-gray spectral luminance ({int(lum)}). Zero ferrous attachments. Resolution {w}x{h} px with estimated lot weight {calc_wt} kg.",
-                                    f"साफ एल्युमिनियम सेक्शन व प्रोफाइल देखे गए। चमकदार सिल्वर ल्यूमिनेंस ({int(lum)})। लोहा रहित। रिज़ॉल्यूशन {w}x{h} पिक्सल और अनुमानित वजन {calc_wt} किग्रा।"
-                                )[0]
-                            else:
-                                mat_name = tr("Heavy Melting Scrap Iron & Industrial Steel (HMS 1/2)", "हैवी मेल्टिंग स्क्रैप लोहा व स्टील (HMS 1/2)")[0]
-                                rate_val = 38.0
-                                comp_breakdown = tr("• 98.5% Structural Ferrous Steel\n• 1.5% Surface Oxidation/Rust", "• 98.5% स्ट्रक्चरल स्टील\n• 1.5% सतह जंग")[0]
-                                calc_wt = round(max(8.0, min(50.0, (w * h) / 120000.0)), 1)
-                                obs_text = tr(
-                                    f"Detected structural heavy ferrous scrap and iron fabrication channels. Magnetic response profile, zero hazardous inclusions. Resolution {w}x{h} px with estimated lot weight {calc_wt} kg.",
-                                    f"स्ट्रक्चरल लोहा व स्टील स्क्रैप देखा गया। रिज़ॉल्यूशन {w}x{h} पिक्सल और अनुमानित वजन {calc_wt} किग्रा।"
-                                )[0]
-                            conf = round(97.8 + min(1.8, (w * h) / 1500000.0), 1)
+                    if cache_key in st.session_state["gemini_vision_cache"]:
+                        g_res, g_err = st.session_state["gemini_vision_cache"][cache_key]
+                    else:
+                        with st.spinner(tr("Inspecting actual photo with Gemini Vision AI...", "Gemini Vision AI से फोटो का वास्तविक निरीक्षण हो रहा है...")[0]):
+                            g_res, g_err = inspect_scrap_with_gemini(img_bytes, target_cat_id, selected_cat["short_name"])
+                        if g_res is not None:
+                            st.session_state["gemini_vision_cache"][cache_key] = (g_res, None)
 
-                        elif target_cat_id == "plastic":
-                            mat_key = "plastic"
-                            if lum > 115:
-                                mat_name = tr("Rigid Plastics (PET Optical Clear #1)", "कठोर प्लास्टिक (पीईटी ऑप्टिकल ग्रेड 1)")[0]
-                                rate_val = 32.0
-                                comp_breakdown = tr("• 94.5% PET Clear Flakes\n• 4.5% Polypropylene Caps\n• 1.0% Non-Polymer Residue", "• 94.5% पीईटी फ्लेक्स\n• 4.5% पॉलीप्रोपाइलीन कैप्स\n• 1.0% अन्य अवशेष")[0]
-                                calc_wt = round(max(2.5, min(25.0, (w * h) / 200000.0)), 1)
-                                obs_text = tr(
-                                    f"Observed segregated clean PET beverage bottles and transparent polymer containers. Surface reflectance confirms dry state (<1.5% moisture). Resolution {w}x{h} px with calculated weight {calc_wt} kg.",
-                                    f"पारदर्शी पीईटी पेय की बोतलें व प्लास्टिक पात्र देखे गए। सतह पर कोई नमी नहीं (<1.5% नमी)। रिज़ॉल्यूशन {w}x{h} पिक्सल। अनुमानित वजन {calc_wt} किग्रा।"
-                                )[0]
-                            else:
-                                mat_name = tr("High-Density Polyethylene Rigid Crates & Drums (#2)", "एचडीपीई प्लास्टिक कंटेनर व ड्रम (#2)")[0]
-                                rate_val = 28.0
-                                comp_breakdown = tr("• 96.0% HDPE Polymer Matrix\n• 4.0% Label & Seal Inclusions", "• 96.0% एचडीपीई रेजिन\n• 4.0% लेबल अशुद्धियां")[0]
-                                calc_wt = round(max(4.0, min(30.0, (w * h) / 180000.0)), 1)
-                                obs_text = tr(
-                                    f"Detected thick-walled HDPE polymer crates and chemical drums. Zero food residue, high structural rigidity. Resolution {w}x{h} px with calculated weight {calc_wt} kg.",
-                                    f"एचडीपीई क्रेट्स व ड्रम देखे गए। भोजन अवशेष शून्य, उच्च मजबूती। रिज़ॉल्यूशन {w}x{h} पिक्सल। अनुमानित वजन {calc_wt} किग्रा।"
-                                )[0]
-                            conf = round(98.1 + min(1.5, (w * h) / 1500000.0), 1)
+                    if g_res is not None:
+                        is_scrap = bool(g_res.get("is_recyclable_scrap", False))
+                        det_cat = str(g_res.get("detected_category", "non_scrap")).lower()
+                        cat_matches = bool(g_res.get("category_matches_selected", False)) and is_scrap
+                        det_item = g_res.get("detected_item_hi") if is_hi else g_res.get("detected_item")
+                        mat_name = str(det_item or selected_cat["name"][0])
+                        conf = round(float(g_res.get("confidence_pct", 0.0)), 1)
+                        obs_text = str((g_res.get("observation_hi") if is_hi else g_res.get("observation_en")) or "")
+                        wt_reasoning_text = str((g_res.get("weight_reasoning_hi") if is_hi else g_res.get("weight_reasoning_en")) or "")
+                        comp_list = g_res.get("composition_hi") if is_hi else g_res.get("composition_en")
+                        if isinstance(comp_list, list) and comp_list:
+                            comp_breakdown = "\n".join(f"• {str(item).lstrip('•-* ').strip()}" for item in comp_list)
+                        else:
+                            comp_breakdown = tr("• Composition unavailable", "• संरचना उपलब्ध नहीं")[0]
 
-                        elif target_cat_id == "paper":
-                            mat_key = "paper"
-                            mat_name = tr("Corrugated Carton & Baled Kraft Board (Kraft #20)", "क्राफ़्ट गत्ता व कार्टन (#20)")[0]
-                            rate_val = 16.5
-                            comp_breakdown = tr("• 89.2% Kraft Corrugated Board\n• 9.0% Recyclable Newsprint\n• 1.8% Packaging Tape", "• 89.2% क्राफ्ट गत्ता\n• 9.0% रद्दी अखबार\n• 1.8% पैकिंग टेप")[0]
-                            calc_wt = round(max(5.0, min(45.0, (w * h) / 120000.0)), 1)
-                            obs_text = tr(
-                                f"Detected stacked corrugated kraft boxes and baled paper bundles. Spectral reflectance (R={int(r_avg)}, G={int(g_avg)}, B={int(b_avg)}). Low moisture (<3.5%). Spatial volume 0.19 m³ with calculated weight {calc_wt} kg.",
-                                f"क्राफ्ट गत्ते के बक्से व कागज़ का बंडल देखा गया। नमी <3.5%। वॉल्यूम 0.19 m³ और अनुमानित वजन {calc_wt} किग्रा।"
-                            )[0]
-                            conf = round(97.9 + min(1.6, (w * h) / 1500000.0), 1)
-
-                        elif target_cat_id == "ewaste":
-                            mat_key = "ewaste"
-                            mat_name = tr("Telecom Server Motherboards & High-Grade E-Waste", "टेलीकॉम सर्वर मदरबोर्ड व ई-कचरा")[0]
-                            rate_val = 95.0
-                            comp_breakdown = tr("• 63.5% FR-4 PCB Substrate\n• 24.0% Aluminium / Copper Heatsinks\n• 12.5% Precious Metal Contacts", "• 63.5% एफआर-4 पीसीबी\n• 24.0% एल्युमिनियम/तांबा\n• 12.5% आईसी व पिन")[0]
-                            calc_wt = round(max(2.0, min(25.0, (w * h) / 160000.0)), 1)
-                            obs_text = tr(
-                                f"Detected printed circuit board assembly (FR-4 green laminate) with heatsinks and gold contact pinouts. Resolution {w}x{h} px. RoHS compliant solder. Estimated lot weight {calc_wt} kg.",
-                                f"प्रिंटेड सर्किट बोर्ड (FR-4 हरा सोल्डर मास्क) और इलेक्ट्रॉनिक्स देखे गए। रिज़ॉल्यूशन {w}x{h} पिक्सल। अनुमानित वजन {calc_wt} किग्रा।"
-                            )[0]
-                            conf = round(97.2 + min(2.1, (w * h) / 1500000.0), 1)
-
-                        elif target_cat_id == "glass":
-                            mat_key = "glass"
-                            mat_name = tr("Beverage Bottles & Recyclable Glass Cullet", "कांच की बोतलें व कंटेनर")[0]
-                            rate_val = 5.5
-                            comp_breakdown = tr("• 98.0% Soda-Lime Glass\n• 2.0% Paper Labels & Aluminium Caps", "• 98.0% सोडा-लाइम कांच\n• 2.0% पेपर लेबल")[0]
-                            calc_wt = round(max(4.0, min(35.0, (w * h) / 140000.0)), 1)
-                            obs_text = tr(
-                                f"Detected intact recyclable glass beverage bottles and sorted cullet. High optical transparency, zero ceramic contamination. Calculated weight {calc_wt} kg.",
-                                f"साफ कांच की बोतलें और कंटेनर देखे गए। चीनी मिट्टी रहित। अनुमानित वजन {calc_wt} किग्रा।"
-                            )[0]
-                            conf = round(98.0 + min(1.5, (w * h) / 1500000.0), 1)
-
-                        elif target_cat_id == "rubber":
-                            mat_key = "rubber"
-                            mat_name = tr("Radial Automotive Tyres & Industrial Rubber", "ऑटोमोबाइल टायर व रबर")[0]
-                            rate_val = 14.0
-                            comp_breakdown = tr("• 82.0% Vulcanized Rubber Matrix\n• 14.0% High-Tensile Steel Wire\n• 4.0% Textile Belting", "• 82.0% वल्कनीकृत रबर\n• 14.0% स्टील कॉर्ड\n• 4.0% टेक्सटाइल")[0]
-                            calc_wt = round(max(8.0, min(50.0, (w * h) / 100000.0)), 1)
-                            obs_text = tr(
-                                f"Detected post-consumer radial automobile tyre casings. Deep tread profile, zero sidewall degradation, vulcanized synthetic rubber. Calculated weight {calc_wt} kg.",
-                                f"ऑटोमोबाइल टायर देखे गए। डीप ट्रेड, सुरक्षित साइडवॉल, वल्कनीकृत रबर। अनुमानित वजन {calc_wt} किग्रा।"
-                            )[0]
-                            conf = round(98.3 + min(1.4, (w * h) / 1500000.0), 1)
-
-                        else: # others
+                        if not is_scrap or det_cat == "non_scrap":
+                            ai_status = "NON_SCRAP"
                             mat_key = "others"
-                            mat_name = tr("Segregated Dry Domestic Recyclables Bundle", "मिश्रित सूखा घरेलू कचरा")[0]
-                            rate_val = 18.0
-                            comp_breakdown = tr("• 48.0% Mixed Polymers\n• 38.0% Dry Paperboard\n• 14.0% Metal & Cans", "• 45.0% गत्ता व कागज़\n• 35.0% प्लास्टिक पात्र\n• 20.0% धातु व डिब्बे")[0]
-                            calc_wt = round(max(3.0, min(25.0, (w * h) / 180000.0)), 1)
-                            obs_text = tr(
-                                f"Detected segregated domestic dry recyclables consignment. Low moisture content, sorted packaging materials with zero organic waste. Calculated weight {calc_wt} kg.",
-                                f"घरेलू सूखा कचरा देखा गया। कम नमी, पैकेजिंग सामग्री, गीला कचरा शून्य। अनुमानित वजन {calc_wt} किग्रा।"
-                            )[0]
-                            conf = round(96.8 + min(2.0, (w * h) / 1500000.0), 1)
-
-                    except Exception:
-                        mat_key = target_cat_id
-                        mat_name = selected_cat["name"][0]
-                        conf = 97.5
-                        calc_wt = float(selected_cat["default_wt"])
-                        rate_val = float(selected_cat["rate"])
-                        obs_text = tr(f"Computer vision analyzed uploaded photo for {selected_cat['short_name']}. Surface dry and segregated.", f"अपलोड की गई फोटो का विश्लेषण पूर्ण। {selected_cat['short_name']} सामग्री पहचानी गई।")[0]
-                        comp_breakdown = tr("• 94.0% Primary Recyclable Grade\n• 6.0% Mixed Residue", "• 94.0% प्राथमिक पुनर्चक्रण ग्रेड\n• 6.0% मिश्रित अवशेष")[0]
+                            calc_wt = 0.0
+                            wt_min_approx = 0.0
+                            wt_max_approx = 0.0
+                            rate_val = 0.0
+                        else:
+                            mat_key = det_cat if det_cat in {"plastic", "metal", "paper", "ewaste", "glass", "rubber", "others"} else target_cat_id
+                            calc_wt = round(max(0.5, float(g_res.get("approx_weight_kg", selected_cat["default_wt"]))), 1)
+                            wt_min_approx = round(max(0.5, float(g_res.get("approx_weight_min_kg", calc_wt * 0.8))), 1)
+                            wt_max_approx = round(max(wt_min_approx, float(g_res.get("approx_weight_max_kg", calc_wt * 1.2))), 1)
+                            est_rate = float(g_res.get("estimated_rate_inr_per_kg", selected_cat["rate"]))
+                            rate_val = round(est_rate if est_rate > 0 else float(selected_cat["rate"]), 2)
+                            ai_status = "VERIFIED" if cat_matches else "MISMATCH"
+                    elif g_err == "NO_API_KEY":
+                        ai_status = "NO_KEY"
+                        ai_error_msg = tr(
+                            "GEMINI_API_KEY is not configured in this environment. Add GEMINI_API_KEY in Streamlit Secrets (or server/.env / environment variable) to enable live real-life photo inspection.",
+                            "इस एनवायरनमेंट में GEMINI_API_KEY सेट नहीं है। वास्तविक एआई फोटो निरीक्षण के लिए Streamlit Secrets (या एनवायरनमेंट वेरिएबल) में GEMINI_API_KEY जोड़ें।"
+                        )[0]
+                    else:
+                        ai_status = "ERROR"
+                        ai_error_msg = str(g_err or "Unknown Gemini API error")
                 elif chosen_sample is not None:
+                    ai_status = "BENCHMARK"
                     mat_key = target_cat_id
                     mat_name = chosen_sample["mat_name"][0]
                     conf = chosen_sample["conf"]
-                    calc_wt = chosen_sample["calc_wt"]
-                    rate_val = chosen_sample["rate"]
+                    calc_wt = float(chosen_sample["calc_wt"])
+                    wt_min_approx = round(max(0.5, calc_wt * 0.85), 1)
+                    wt_max_approx = round(calc_wt * 1.15, 1)
+                    rate_val = float(chosen_sample["rate"])
                     obs_text = chosen_sample["obs"][0]
+                    wt_reasoning_text = tr(
+                        "Approximate weight derived from reference sample item count, typical unit mass, and assumed loose packing density (demo sample only).",
+                        "यह अनुमानित वजन संदर्भ नमूने की वस्तुओं की संख्या, सामान्य इकाई वजन और पैकिंग घनत्व पर आधारित है (केवल डेमो नमूना)।"
+                    )[0]
                     comp_breakdown = chosen_sample["comp"][0]
                     current_photo_uri = get_scrap_svg(mat_key, chosen_sample["name"][0].split("(")[0].strip())
+
+            # Red mandatory weight disclaimer string
+            guess_weight_red_note = tr(
+                "This is a guess weight original weight will be calculated by collector",
+                "यह अनुमानित (गेस) वजन है, असली वजन कबाड़ीवाले (कलेक्टर) द्वारा कांटे पर तौला जाएगा"
+            )[0]
 
             # Visual Inspection Preview
             st.markdown("##### " + tr("Visual Inspection Preview:", "दृश्य निरीक्षण पूर्वावलोकन:")[0])
             if has_photo:
                 if up_img is not None:
-                    st.image(up_img, caption=tr(f"Uploaded Scrap Photo — Analyzed as {mat_name.split('(')[0].strip()}", f"अपलोड की गई स्क्रैप फोटो — {mat_name.split('(')[0].strip()} के रूप में विश्लेषित")[0], use_container_width=True)
+                    cap_txt = (
+                        tr(f"Uploaded Photo — Detected: {mat_name}", f"अपलोड की गई फोटो — पहचाना गया: {mat_name}")[0]
+                        if ai_status in ("VERIFIED", "MISMATCH", "NON_SCRAP")
+                        else tr("Uploaded Photo (Live AI inspection unavailable)", "अपलोड की गई फोटो (लाइव AI निरीक्षण अनुपलब्ध)")[0]
+                    )
+                    st.image(up_img, caption=cap_txt, use_container_width=True)
                 else:
                     img_data_uri = current_photo_uri if current_photo_uri else get_scrap_svg(mat_key, chosen_sample["name"][0].split("(")[0].strip())
                     st.markdown(f'<img src="{img_data_uri}" style="width:100%; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.4); margin-bottom:8px; display:block;">', unsafe_allow_html=True)
                     st.caption(tr(f"Benchmark Reference: {chosen_sample['name'][0].split('(')[0].strip()}", f"मानक संदर्भ: {chosen_sample['name'][0].split('(')[0].strip()}")[0])
 
-                # AI Inspection Details
-                st.markdown(f"""
-                <div style="background:#062316; border:1px solid rgba(16, 185, 129, 0.45); border-radius:14px; padding:16px; margin-top:12px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <b style="color:#6EE7B7; font-size:1.05rem;">{tr("AI Vision Scene Analysis:", "एआई विजन मॉडल का दृश्य विश्लेषण:")[0]}</b>
-                        <span style="background:rgba(16, 185, 129, 0.25); color:#34D399; padding:2px 8px; border-radius:999px; font-weight:800; font-size:11px; border:1px solid #10B981;">
-                            {conf}% {tr("Confidence", "सटीकता")[0]}
-                        </span>
-                    </div>
-                    <hr style="margin:8px 0; border-color:rgba(16, 185, 129, 0.25);">
-                    <p style="color:#E2E8F0; font-size:0.88rem; line-height:1.45; margin-bottom:8px;">
-                        "{obs_text}"
-                    </p>
-                    <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.2); border-radius:8px; padding:8px; font-size:0.82rem; color:#A7F3D0;">
-                        <b>{tr("Material Composition:", "सामग्री संरचना:")[0]}</b><br>
-                        {comp_breakdown.replace(chr(92)+'n', '<br>')}
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
+                comp_html = html.escape(comp_breakdown).replace("\n", "<br>")
+                obs_html = html.escape(obs_text)
+                wt_reason_html = html.escape(wt_reasoning_text)
+
+                if ai_status == "NON_SCRAP":
+                    st.markdown(f"""
+<div style="background:#2A0D0D; border:1.5px solid #EF4444; border-radius:14px; padding:16px; margin-top:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <b style="color:#FCA5A5; font-size:1.02rem;">{tr("No Recyclable Scrap Detected", "कोई पुनर्चक्रण योग्य कबाड़ नहीं मिला")[0]}</b>
+        <span style="background:rgba(239, 68, 68, 0.2); color:#FCA5A5; padding:2px 8px; border-radius:999px; font-weight:800; font-size:11px; border:1px solid #EF4444;">
+            {tr("REJECTED / NOT SCRAP", "कबाड़ नहीं")[0]}
+        </span>
+    </div>
+    <hr style="margin:8px 0; border-color:rgba(239, 68, 68, 0.35);">
+    <p style="color:#FEE2E2; font-size:0.9rem; margin-bottom:6px;"><b>{tr("Detected in Photo:", "फोटो में क्या दिखा:")[0]}</b> {html.escape(mat_name)}</p>
+    <p style="color:#FECACA; font-size:0.86rem; line-height:1.45; margin-bottom:8px;">"{obs_html}"</p>
+    <p style="color:#FCA5A5; font-size:0.82rem; font-weight:700; margin:0;">{tr("Please upload or capture a clear photo of actual recyclable scrap material.", "कृपया असली कबाड़ / रीसाइक्लिंग सामग्री की स्पष्ट फोटो लें।")[0]}</p>
+</div>
+""", unsafe_allow_html=True)
+                elif ai_status in ("NO_KEY", "ERROR"):
+                    st.warning(f"**{tr('Live Gemini Vision Unavailable', 'लाइव Gemini Vision अनुपलब्ध')[0]}:** {ai_error_msg}")
+                    st.info(tr(
+                        "Because live AI inspection could not run, ScrapSetu will NOT fabricate a fake match result. You can still book using your declared category and approx weight on the right.",
+                        "लाइव AI निरीक्षण उपलब्ध न होने के कारण कोई नकली परिणाम नहीं दिखाया गया है। आप दाईं ओर अपनी श्रेणी और अनुमानित वजन चुनकर पिकअप बुक कर सकते हैं।"
+                    )[0])
+                else:
+                    is_mismatch = (ai_status == "MISMATCH")
+                    card_border = "#F59E0B" if is_mismatch else "rgba(16, 185, 129, 0.45)"
+                    card_bg = "#1F1707" if is_mismatch else "#062316"
+                    badge_bg = "rgba(245, 158, 11, 0.2)" if is_mismatch else "rgba(16, 185, 129, 0.25)"
+                    badge_color = "#FCD34D" if is_mismatch else "#34D399"
+                    badge_text = (
+                        tr(f"CATEGORY MISMATCH • {conf}%", f"श्रेणी अलग है • {conf}%")[0]
+                        if is_mismatch
+                        else (tr(f"DEMO SAMPLE • {conf}%", f"डेमो नमूना • {conf}%")[0] if ai_status == "BENCHMARK" else tr(f"GEMINI VERIFIED • {conf}%", f"GEMINI सत्यापित • {conf}%")[0])
+                    )
+                    mismatch_banner = ""
+                    if is_mismatch:
+                        mismatch_banner = f'<div style="background:rgba(245, 158, 11, 0.15); border:1px solid #F59E0B; border-radius:8px; padding:8px; font-size:0.82rem; color:#FDE68A; margin-bottom:8px;"><b>{tr("Mismatch Notice:", "बेमेल सूचना:")[0]}</b> {tr(f"You selected {selected_cat[chr(115)+chr(104)+chr(111)+chr(114)+chr(116)+chr(95)+chr(110)+chr(97)+chr(109)+chr(101)]}, but Gemini Vision detected {mat_name} ({mat_key.upper()}). Rate and approx weight below reflect what was actually seen.", f"आपने {selected_cat[chr(115)+chr(104)+chr(111)+chr(114)+chr(116)+chr(95)+chr(110)+chr(97)+chr(109)+chr(101)]} चुना, लेकिन फोटो में {mat_name} दिखा। नीचे दर व अनुमानित वजन वास्तविक सामग्री के अनुसार हैं।")[0]}</div>'
+
+                    st.markdown(f"""
+<div style="background:{card_bg}; border:1px solid {card_border}; border-radius:14px; padding:16px; margin-top:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <b style="color:#6EE7B7; font-size:1.02rem;">{tr("AI Vision Scene Analysis:", "एआई विजन मॉडल का दृश्य विश्लेषण:")[0]}</b>
+        <span style="background:{badge_bg}; color:{badge_color}; padding:2px 8px; border-radius:999px; font-weight:800; font-size:11px; border:1px solid {badge_color};">
+            {badge_text}
+        </span>
+    </div>
+    <hr style="margin:8px 0; border-color:rgba(16, 185, 129, 0.25);">
+    {mismatch_banner}
+    <p style="color:#F4FDF8; font-size:0.9rem; margin-bottom:6px;"><b>{tr("Detected Material:", "पहचानी गई सामग्री:")[0]}</b> {html.escape(mat_name)}</p>
+    <p style="color:#E2E8F0; font-size:0.86rem; line-height:1.45; margin-bottom:8px;">"{obs_html}"</p>
+    <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.2); border-radius:8px; padding:8px; font-size:0.82rem; color:#A7F3D0; margin-bottom:8px;">
+        <b>{tr("Approx Weight Estimation Method:", "अनुमानित वजन कैसे आंका गया:")[0]}</b><br>
+        {tr("Estimated Range:", "अनुमानित सीमा:")[0]} <b>~{wt_min_approx}–{wt_max_approx} kg (approx)</b> (Midpoint: <b>~{calc_wt} kg approx</b>)<br>
+        <span style="color:#CBD5E1;">{wt_reason_html}</span>
+    </div>
+    <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.2); border-radius:8px; padding:8px; font-size:0.82rem; color:#A7F3D0; margin-bottom:8px;">
+        <b>{tr("Approx Material Composition:", "अनुमानित सामग्री संरचना:")[0]}</b><br>
+        {comp_html}
+    </div>
+    <div style="background:#2A0D0D; border:1px solid #EF4444; border-radius:8px; padding:8px 10px; font-size:0.82rem; color:#F87171; font-weight:700;">
+        {guess_weight_red_note}
+    </div>
+</div>
+""", unsafe_allow_html=True)
             else:
                 st.markdown(f"""
                 <div style="background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.35); border-radius:12px; padding:22px; text-align:center; margin-bottom:12px;">
@@ -1864,7 +1998,7 @@ if current_role == "HOUSEHOLD":
                         {tr("Awaiting Scrap Photo Upload", "स्क्रैप फोटो अपलोड प्रतीक्षित")[0]}
                     </div>
                     <div style="color:#94A3B8; font-size:0.84rem; line-height:1.45;">
-                        {tr("Upload a photo above or use Camera Snapshot to activate automated AI material inspection and volumetric weight estimation. Alternatively, you may book directly using the declared category below.", "सामग्री निरीक्षण और वजन अनुमान के लिए ऊपर फोटो अपलोड करें, या नीचे सीधे श्रेणी दर पर पिकअप बुक करें।")[0]}
+                        {tr("Upload a photo above or use Camera Snapshot to activate live Gemini Vision material inspection and approx weight estimation. Alternatively, you may book directly using the declared category below.", "सामग्री निरीक्षण और अनुमानित वजन के लिए ऊपर फोटो अपलोड करें, या नीचे सीधे श्रेणी दर पर पिकअप बुक करें।")[0]}
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -1879,7 +2013,7 @@ if current_role == "HOUSEHOLD":
                     </div>
                     <hr style="margin:8px 0; border-color:rgba(16, 185, 129, 0.2);">
                     <p style="color:#94A3B8; font-size:0.85rem; line-height:1.45; margin-bottom:8px;">
-                        {tr(f"Selected category: {selected_cat['name'][0]}. Automated optical density, material purity classification, and volumetric calculations will execute upon photo submission.", f"चयनित श्रेणी: {selected_cat['name'][0]}। फोटो अपलोड होने पर एआई दृश्य विश्लेषण और वजन गणना सक्रिय होगी।")[0]}
+                        {tr(f"Selected category: {selected_cat['name'][0]}. Gemini Vision identifies the actual object (even if it does not match your selected category or is not scrap) and returns an approx weight guess once a photo is provided.", f"चयनित श्रेणी: {selected_cat['name'][0]}। फोटो देने पर Gemini Vision वास्तविक वस्तु की पहचान करेगा और लगभग वजन का अनुमान देगा।")[0]}
                     </p>
                     <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.2); border-radius:8px; padding:8px; font-size:0.82rem; color:#A7F3D0;">
                         <b>{tr("Selected Category Details:", "श्रेणी विवरण:")[0]}</b><br>
@@ -1889,21 +2023,34 @@ if current_role == "HOUSEHOLD":
                 """, unsafe_allow_html=True)
 
         with h_col2:
-            st.markdown("##### 2. " + tr("Confirm Weight, Schedule & Book Doorstep Pickup", "वजन की पुष्टि, समय व पिकअप बुकिंग")[0])
-            st.caption(tr("Review verified rate, confirm your estimated weight, pick preferred time window, and dispatch doorstep collection request:", "सत्यापित दर जांचें, अनुमानित वजन तय करें, समय स्लॉट चुनें और पिकअप ऑर्डर शेड्यूल करें:")[0])
+            st.markdown("##### 2. " + tr("Confirm Approx Weight, Schedule & Book Doorstep Pickup", "अनुमानित वजन, समय व पिकअप बुकिंग")[0])
+            st.caption(tr("Review rate, confirm your approx weight guess, pick preferred time window, and dispatch doorstep collection request:", "दर जांचें, अनुमानित वजन तय करें, समय स्लॉट चुनें और पिकअप ऑर्डर शेड्यूल करें:")[0])
+
+            has_valid_ai_weight = has_photo and ai_status in ("VERIFIED", "MISMATCH", "BENCHMARK") and calc_wt > 0
 
             cw_col1, cw_col2 = st.columns(2)
             with cw_col1:
-                if has_photo:
-                    st.metric(tr("AI Calculated Weight", "एआई आकलित वजन")[0], f"{calc_wt} kg", delta=tr("±0.3 kg Volumetric", "±0.3 किग्रा आयतन")[0])
+                if ai_status == "NON_SCRAP":
+                    st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], "0 kg (approx)", delta=tr("No Scrap Found", "कबाड़ नहीं मिला")[0], delta_color="inverse")
+                elif has_valid_ai_weight:
+                    st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], f"~{calc_wt} kg (approx)", delta=f"~{wt_min_approx}-{wt_max_approx} kg range")
+                elif has_photo and ai_status in ("NO_KEY", "ERROR"):
+                    st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], "--", delta=tr("AI Unavailable", "AI अनुपलब्ध")[0], delta_color="off")
                 else:
-                    st.metric(tr("AI Calculated Weight", "एआई आकलित वजन")[0], "--", delta=tr("Requires Photo", "फोटो आवश्यक")[0])
+                    st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], "--", delta=tr("Requires Photo", "फोटो आवश्यक")[0])
             with cw_col2:
-                current_rate = rate_val if has_photo else float(selected_cat["rate"])
+                current_rate = rate_val if has_valid_ai_weight else float(selected_cat["rate"])
                 st.metric(tr("Benchmark Market Rate", "बेंचमार्क बाजार दर")[0], f"₹{current_rate}/kg", delta=tr("Category Benchmark", "श्रेणी बेंचमार्क")[0])
 
-            default_slider_val = float(calc_wt) if has_photo else float(selected_cat["default_wt"])
-            slider_label = tr("Confirm / Fine-Tune Actual Weight (kg):", "वजन समायोजित या पुष्टि करें (किग्रा):")[0] if has_photo else tr("Manual Declared Weight Estimate (kg):", "घोषित अनुमानित वजन (किग्रा):")[0]
+            # Prominent RED mandatory disclaimer directly below weight metric
+            st.markdown(f"""
+<div style="background:#2A0D0D; border:1.5px solid #EF4444; border-radius:10px; padding:10px 12px; margin:6px 0 12px 0; color:#F87171; font-size:0.86rem; font-weight:700; text-align:center;">
+    {guess_weight_red_note}
+</div>
+""", unsafe_allow_html=True)
+
+            default_slider_val = float(min(100.0, max(1.0, calc_wt))) if has_valid_ai_weight else float(selected_cat["default_wt"])
+            slider_label = tr("Adjust Approx Weight Guess (kg, approx):", "अनुमानित वजन समायोजित करें (किग्रा, लगभग):")[0] if has_valid_ai_weight else tr("Manual Declared Approx Weight (kg, approx):", "घोषित अनुमानित वजन (किग्रा, लगभग):")[0]
             fine_wt = st.slider(slider_label, min_value=1.0, max_value=100.0, value=default_slider_val, step=0.5)
             live_payout = round(fine_wt * current_rate, 2)
 
@@ -1915,13 +2062,17 @@ if current_role == "HOUSEHOLD":
             h_slot = st.selectbox(tr("Preferred Time Window", "सुविधाजनक समय स्लॉट")[0], slot_choices)
             h_addr = st.text_input(tr("Doorstep Pickup Address", "पिकअप का पता")[0], "South Extension II, Block C, New Delhi")
 
-            payout_subtext = tr("100% Instant Digital UPI / Cash via Calibrated Scale", "डिजिटल कांटे द्वारा 100% सटीक गारंटी • तुरंत यूपीआई / नकद")[0] if has_photo else tr("Estimated Valuation • Verified via Calibrated Scale on Collector Arrival", "अनुमानित मूल्यांकन • कबाड़ीवाले के आगमन पर डिजिटल कांटे से सत्यापित")[0]
+            payout_subtext = tr(
+                "Approx estimate only • Final payout calculated after collector weighs scrap on calibrated scale",
+                "केवल अनुमानित राशि • अंतिम भुगतान कलेक्टर द्वारा डिजिटल कांटे पर तौलने के बाद तय होगा"
+            )[0]
 
             st.markdown(f"""
             <div style="background:#091A12; border:1.5px solid #10B981; border-radius:12px; padding:14px; margin:12px 0; text-align:center;">
-                <span style="color:#A1B2A9; font-size:0.85rem;">{tr("Estimated Guaranteed Doorstep Payout:", "अनुमानित गारंटीकृत डोरस्टेप भुगतान:")[0]}</span><br>
-                <b style="color:#34D399; font-size:1.9rem; font-family:monospace;">₹{live_payout:,.2f}</b><br>
-                <span style="color:#6EE7B7; font-size:0.8rem;">{payout_subtext}</span>
+                <span style="color:#A1B2A9; font-size:0.85rem;">{tr("Estimated Doorstep Payout (approx):", "अनुमानित डोरस्टेप भुगतान (लगभग):")[0]}</span><br>
+                <b style="color:#34D399; font-size:1.9rem; font-family:monospace;">~₹{live_payout:,.2f}</b><br>
+                <span style="color:#6EE7B7; font-size:0.8rem;">{payout_subtext}</span><br>
+                <span style="color:#F87171; font-size:0.78rem; font-weight:700;">{guess_weight_red_note}</span>
             </div>
             """, unsafe_allow_html=True)
 
@@ -1929,11 +2080,15 @@ if current_role == "HOUSEHOLD":
 
             btn_label = tr("Confirm & Schedule Doorstep Pickup with Photo", "फोटो सहित डोरस्टेप पिकअप बुक करें")[0] if has_photo else tr("Confirm & Schedule Doorstep Pickup", "डोरस्टेप पिकअप बुक करें")[0]
 
-            if st.button(btn_label, type="primary", use_container_width=True):
+            if st.button(btn_label, type="primary", use_container_width=True, disabled=(ai_status == "NON_SCRAP")):
                 nid = f"REQ-{len(st.session_state.pickups)+101}"
-                mat_display_name = mat_name.split('(')[0].strip() if has_photo else selected_cat["short_name"]
-                ai_vision_text = obs_text if has_photo else tr(f"Standard doorstep reservation for {selected_cat['short_name']}. On-site visual inspection and calibrated scale weighing scheduled.", f"{selected_cat['short_name']} हेतु मानक पिकअप बुकिंग। स्थल पर भौतिक निरीक्षण व तौल सत्यापन निर्धारित।")[0]
-                ai_details_text = f"Calculated: {fine_wt} kg | Payout: ₹{live_payout:,.2f} | Benchmark Rate: ₹{current_rate}/kg | Confidence: {conf}%" if has_photo else f"Declared: {fine_wt} kg | Benchmark Rate: ₹{current_rate}/kg | Status: Pending On-Site Scale Verification"
+                mat_display_name = mat_name.split('(')[0].strip() if has_valid_ai_weight else selected_cat["short_name"]
+                ai_vision_text = obs_text if has_valid_ai_weight else tr(f"Standard doorstep reservation for {selected_cat['short_name']}. On-site visual inspection and calibrated scale weighing scheduled.", f"{selected_cat['short_name']} हेतु मानक पिकअप बुकिंग। स्थल पर भौतिक निरीक्षण व तौल सत्यापन निर्धारित।")[0]
+                ai_details_text = (
+                    f"Approx Guess: ~{fine_wt} kg (range ~{wt_min_approx}-{wt_max_approx} kg) | Est. Payout: ~₹{live_payout:,.2f} | Rate: ₹{current_rate}/kg | Confidence: {conf}% | Note: Guess weight; original weight will be calculated by collector."
+                    if has_valid_ai_weight
+                    else f"Approx Declared: ~{fine_wt} kg | Benchmark Rate: ₹{current_rate}/kg | Note: Guess weight; original weight will be calculated by collector."
+                )
 
                 new_order = {
                     "id": nid,
@@ -1943,7 +2098,7 @@ if current_role == "HOUSEHOLD":
                     "area": h_addr,
                     "lat": 28.5684 + (len(st.session_state.pickups) * 0.002),
                     "lng": 77.2195 + (len(st.session_state.pickups) * 0.002),
-                    "materials": f"{mat_display_name} ({fine_wt}kg)",
+                    "materials": f"{mat_display_name} (~{fine_wt} kg approx)",
                     "est_weight": fine_wt,
                     "est_val": live_payout,
                     "slot": h_slot,
@@ -1955,7 +2110,7 @@ if current_role == "HOUSEHOLD":
                     "ai_weight_details": ai_details_text
                 }
                 st.session_state.pickups.append(new_order)
-                success_msg = tr(f"Pickup {nid} scheduled with scrap photo attached! Nearest verified collectors will see the photo and location on their terminal.", f"पिकअप {nid} फोटो सहित शेड्यूल हुआ! नजदीकी सत्यापित कबाड़ीवालों को फोटो और लोकेशन भेज दी गई है।")[0] if has_photo else tr(f"Pickup {nid} scheduled! Order broadcast to nearest verified collectors for on-site scale verification.", f"पिकअप {nid} शेड्यूल हुआ! ऑर्डर नजदीकी कबाड़ीवाले को भेजा गया।")[0]
+                success_msg = tr(f"Pickup {nid} scheduled with scrap photo attached (~{fine_wt} kg approx)! Nearest verified collectors will weigh the original weight on site.", f"पिकअप {nid} फोटो सहित शेड्यूल हुआ (~{fine_wt} किग्रा लगभग)! असली वजन कबाड़ीवाले द्वारा स्थल पर तौला जाएगा।")[0] if has_photo else tr(f"Pickup {nid} scheduled (~{fine_wt} kg approx)! Order broadcast to nearest verified collectors for on-site scale verification.", f"पिकअप {nid} शेड्यूल हुआ (~{fine_wt} किग्रा लगभग)! ऑर्डर नजदीकी कबाड़ीवाले को भेजा गया।")[0]
                 st.success(success_msg)
                 st.rerun()
 
@@ -2258,66 +2413,69 @@ elif current_role == "COLLECTOR":
             chosen_p = next((p for p in st.session_state.pools_data if p["id"] in p_choice), st.session_state.pools_data[0])
             rem_kg_open = max(0, chosen_p["target"] - chosen_p["pledged"])
 
-            default_val = min(rem_kg_open if rem_kg_open > 0 else 50, 360)
-            pl_kg = st.number_input(tr("Pledged Weight (kg):", "योगदान वजन (किग्रा):")[0], min_value=5, max_value=max(1000, chosen_p["target"]), value=default_val, step=5)
-
-            est_p = pl_kg * chosen_p["rate"]
-            est_b = pl_kg * (chosen_p["rate"] - chosen_p["solo"])
-
-            if rem_kg_open > 0:
-                preview_share_of_rem = min(100.0, (pl_kg / rem_kg_open) * 100)
+            if rem_kg_open <= 0:
+                st.success(tr(
+                    f"Pool {chosen_p['id']} is already 100% fulfilled ({chosen_p['pledged']}/{chosen_p['target']} kg) and locked for mill dispatch. Please select an open pool.",
+                    f"पूल {chosen_p['id']} पहले ही 100% पूरा हो चुका है ({chosen_p['pledged']}/{chosen_p['target']} किग्रा)। कृपया कोई खुला पूल चुनें।"
+                )[0])
             else:
-                preview_share_of_rem = 100.0
-            preview_share_of_total = min(100.0, (pl_kg / chosen_p["target"]) * 100)
+                default_val = min(rem_kg_open, 360)
+                pl_kg = st.number_input(tr("Pledged Weight (kg):", "योगदान वजन (किग्रा):")[0], min_value=1, max_value=int(rem_kg_open), value=max(1, int(default_val)), step=5)
 
-            st.info(f"**{tr('Expected Payout', 'अनुमानित भुगतान')[0]}:** ₹{est_p:,.2f} | **{tr('Pooling Extra Bonus', 'पूलिंग अतिरिक्त बोनस')[0]}:** +₹{est_b:,.2f} (@ ₹{chosen_p['rate']}/kg)")
+                est_p = pl_kg * chosen_p["rate"]
+                est_b = pl_kg * (chosen_p["rate"] - chosen_p["solo"])
 
-            st.markdown(f"""
-            <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.3); border-radius:8px; padding:10px; font-size:12px; color:#A7F3D0; margin-bottom:10px;">
-                <b>{tr("Calculated Allocation Share Preview:", "गणना की गई पूल हिस्सेदारी पूर्वावलोकन:")[0]}</b><br>
-                • {tr("Fulfillment of Open Deficit:", "खुले लक्ष्य की पूर्ति:")[0]} <b>{preview_share_of_rem:.1f}%</b> ({pl_kg} kg / {rem_kg_open} kg)<br>
-                • {tr("Total Pool Equity Share:", "कुल पूल में व्यक्तिगत हिस्सेदारी:")[0]} <b>{preview_share_of_total:.1f}%</b> ({pl_kg} kg / {chosen_p['target']} kg)
-            </div>
-            """, unsafe_allow_html=True)
+                preview_share_of_rem = min(100.0, (pl_kg / rem_kg_open) * 100)
+                preview_share_of_total = min(100.0, (pl_kg / chosen_p["target"]) * 100)
 
-            st.caption(tr("Fairness Guarantee: Your contribution is locked and can be withdrawn anytime before 100% target completion.", "निष्पक्षता गारंटी: आपका योगदान सुरक्षित रहेगा। 100% पूरा होने से पहले कभी भी वापस ले सकते हैं।")[0])
+                st.info(f"**{tr('Expected Payout', 'अनुमानित भुगतान')[0]}:** ₹{est_p:,.2f} | **{tr('Pooling Extra Bonus', 'पूलिंग अतिरिक्त बोनस')[0]}:** +₹{est_b:,.2f} (@ ₹{chosen_p['rate']}/kg)")
 
-            if st.button(tr("Lock Pledge into Pool", "पूल में स्क्रैप लॉक करें")[0], type="primary", use_container_width=True):
-                rem_needed = max(0, chosen_p["target"] - chosen_p["pledged"])
-                if rem_needed > 0:
-                    fulfillment_rem_pct = round(min(100.0, (pl_kg / rem_needed) * 100.0), 1)
-                else:
-                    fulfillment_rem_pct = 100.0
+                st.markdown(f"""
+                <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.3); border-radius:8px; padding:10px; font-size:12px; color:#A7F3D0; margin-bottom:10px;">
+                    <b>{tr("Calculated Allocation Share Preview:", "गणना की गई पूल हिस्सेदारी पूर्वावलोकन:")[0]}</b><br>
+                    • {tr("Fulfillment of Open Deficit:", "खुले लक्ष्य की पूर्ति:")[0]} <b>{preview_share_of_rem:.1f}%</b> ({pl_kg} kg / {rem_kg_open} kg)<br>
+                    • {tr("Total Pool Equity Share:", "कुल पूल में व्यक्तिगत हिस्सेदारी:")[0]} <b>{preview_share_of_total:.1f}%</b> ({pl_kg} kg / {chosen_p['target']} kg)
+                </div>
+                """, unsafe_allow_html=True)
 
-                chosen_p["pledged"] = min(chosen_p["target"], chosen_p["pledged"] + pl_kg)
-                new_pledged = chosen_p["pledged"]
-                new_pct = int(min(100.0, (new_pledged / chosen_p["target"]) * 100))
-                allocation_share_pct = round((pl_kg / chosen_p["target"]) * 100.0, 1)
+                st.caption(tr("Fairness Guarantee: Your contribution is locked and can be withdrawn anytime before 100% target completion.", "निष्पक्षता गारंटी: आपका योगदान सुरक्षित रहेगा। 100% पूरा होने से पहले कभी भी वापस ले सकते हैं।")[0])
 
-                # Offload collector vehicle payload to company yard
-                st.session_state.collector_vehicle_load = max(0.0, round(st.session_state.collector_vehicle_load - min(pl_kg, st.session_state.collector_vehicle_load), 1))
+                if st.button(tr("Lock Pledge into Pool", "पूल में स्क्रैप लॉक करें")[0], type="primary", use_container_width=True):
+                    rem_needed = max(0, chosen_p["target"] - chosen_p["pledged"])
+                    if rem_needed <= 0:
+                        st.warning(tr(f"Pool {chosen_p['id']} is already 100% full.", f"पूल {chosen_p['id']} पहले ही भर चुका है।")[0])
+                    else:
+                        actual_pledge = min(pl_kg, rem_needed)
+                        fulfillment_rem_pct = round(min(100.0, (actual_pledge / rem_needed) * 100.0), 1)
+                        chosen_p["pledged"] = min(chosen_p["target"], chosen_p["pledged"] + actual_pledge)
+                        if chosen_p["pledged"] >= chosen_p["target"]:
+                            chosen_p["status"] = "FULL"
+                        allocation_share_pct = round((actual_pledge / chosen_p["target"]) * 100.0, 1)
 
-                # Log to audit ledger
-                st.session_state.audit_logs.insert(0, {
-                    "action": "POOL_PLEDGE",
-                    "user": st.session_state.user_name,
-                    "details": f"Pledged {pl_kg}kg to {chosen_p['id']} ({allocation_share_pct}% bulk share, {fulfillment_rem_pct}% remaining fulfilled)",
-                    "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-                })
+                        # Offload collector vehicle payload to company yard
+                        st.session_state.collector_vehicle_load = max(0.0, round(st.session_state.collector_vehicle_load - min(actual_pledge, st.session_state.collector_vehicle_load), 1))
 
-                if pl_kg >= rem_needed and rem_needed > 0:
-                    msg = tr(
-                        f"Successfully pledged {pl_kg} kg! You fulfilled 100% of the remaining requirement ({pl_kg}/{rem_needed} kg). Your overall bulk pool allocation share is {allocation_share_pct}%. Pool {chosen_p['id']} is now 100% fulfilled and locked for mill dispatch!",
-                        f"सफलतापूर्वक {pl_kg} किग्रा स्क्रैप पूल में जोड़ा गया! आपने शेष लक्ष्य का 100% पूरा किया ({pl_kg}/{rem_needed} किग्रा)। कुल पूल में आपकी हिस्सेदारी {allocation_share_pct}% है। पूल {chosen_p['id']} 100% पूरा हुआ और रीसाइक्लर डिस्पैच के लिए तैयार है!"
-                    )[0]
-                else:
-                    msg = tr(
-                        f"Successfully pledged {pl_kg} kg! Fulfilled {fulfillment_rem_pct}% of open requirement. Your overall bulk pool allocation share is {allocation_share_pct}% ({pl_kg}/{chosen_p['target']} kg).",
-                        f"सफलतापूर्वक {pl_kg} किग्रा स्क्रैप पूल में जोड़ा गया! शेष आवश्यकता का {fulfillment_rem_pct}% पूरा हुआ। कुल पूल में आपकी हिस्सेदारी {allocation_share_pct}% है।"
-                    )[0]
+                        # Log to audit ledger
+                        st.session_state.audit_logs.insert(0, {
+                            "action": "POOL_PLEDGE",
+                            "user": st.session_state.user_name,
+                            "details": f"Pledged {actual_pledge}kg to {chosen_p['id']} ({allocation_share_pct}% bulk share, {fulfillment_rem_pct}% remaining fulfilled)",
+                            "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                        })
 
-                st.success(msg)
-                st.rerun()
+                        if actual_pledge >= rem_needed:
+                            msg = tr(
+                                f"Successfully pledged {actual_pledge} kg! You fulfilled 100% of the remaining requirement ({actual_pledge}/{rem_needed} kg). Your overall bulk pool allocation share is {allocation_share_pct}%. Pool {chosen_p['id']} is now 100% fulfilled and locked for mill dispatch!",
+                                f"सफलतापूर्वक {actual_pledge} किग्रा स्क्रैप पूल में जोड़ा गया! आपने शेष लक्ष्य का 100% पूरा किया ({actual_pledge}/{rem_needed} किग्रा)। कुल पूल में आपकी हिस्सेदारी {allocation_share_pct}% है। पूल {chosen_p['id']} 100% पूरा हुआ और रीसाइक्लर डिस्पैच के लिए तैयार है!"
+                            )[0]
+                        else:
+                            msg = tr(
+                                f"Successfully pledged {actual_pledge} kg! Fulfilled {fulfillment_rem_pct}% of open requirement. Your overall bulk pool allocation share is {allocation_share_pct}% ({actual_pledge}/{chosen_p['target']} kg).",
+                                f"सफलतापूर्वक {actual_pledge} किग्रा स्क्रैप पूल में जोड़ा गया! शेष आवश्यकता का {fulfillment_rem_pct}% पूरा हुआ। कुल पूल में आपकी हिस्सेदारी {allocation_share_pct}% है।"
+                            )[0]
+
+                        st.success(msg)
+                        st.rerun()
 
     # ---------------- 4. SCRAP PASSPORT TAB ----------------
     with col_tab_pass:
@@ -2400,7 +2558,7 @@ elif current_role == "COLLECTOR":
             with kc3:
                 st.info(f"**{tr('Live Face Match:', 'लाइव चेहरा मिलान:')[0]}**\\nConfidence: 98.4%\\n\\nStatus: {my_kyc['selfie_status']}")
         else:
-            st.warning("⏳ **" + tr("KYC Status: Pending Verification Inspection", "केवाईसी स्थिति: सत्यापन प्रतीक्षारत")[0] + "**")
+            st.warning("**" + tr("KYC Status: Pending Verification Inspection", "केवाईसी स्थिति: सत्यापन प्रतीक्षारत")[0] + "**")
 
 
 # =============================================================
@@ -2432,10 +2590,67 @@ elif current_role == "BUSINESS":
         with st.form("book_commercial"):
             st.markdown("##### " + tr("Schedule Heavy Commercial Dispatch", "भारी वाहन प्रेषण बुक करें")[0])
             b_bay = st.selectbox(tr("Dispatch Location", "प्रेषण स्थान")[0], ["Okhla Phase-III Central Bay 7", "Saket District Centre Mall Outlet"])
-            b_ton = st.number_input(tr("Estimated Bulk Load (kg)", "अनुमानित वजन (किग्रा)")[0], min_value=50.0, value=250.0, step=25.0)
+            b_mat_map = {
+                "Corrugated Cartons (Kraft)": {"rate": 19.0, "solo": 15.0, "svg_key": "paper"},
+                "Rigid Polymers (PET / HDPE)": {"rate": 36.0, "solo": 29.0, "svg_key": "plastic"},
+                "Server E-Waste & Circuit Boards": {"rate": 115.0, "solo": 92.0, "svg_key": "ewaste"},
+                "Industrial Metal Scrap": {"rate": 46.0, "solo": 38.0, "svg_key": "metal"},
+            }
+            b_mat = st.selectbox(tr("Material Category", "सामग्री श्रेणी")[0], list(b_mat_map.keys()))
+            b_ton = st.number_input(tr("Estimated Bulk Load (kg, approx)", "अनुमानित वजन (किग्रा, लगभग)")[0], min_value=50.0, value=250.0, step=25.0)
             b_recur = st.checkbox(tr("Set as Recurring Weekly Subscription", "साप्ताहिक आवर्ती सदस्यता सेट करें")[0], value=True)
             if st.form_submit_button(tr("Book Mini-Truck Heavy Vehicle Dispatch", "मिनी ट्रक प्रेषण बुक करें")[0], type="primary"):
-                st.success(tr(f"Commercial dispatch of {b_ton} kg booked! Assigned to mini-truck collector.", f"{b_ton} किग्रा का वाणिज्यिक प्रेषण बुक हुआ! मिनी-ट्रक को सौंपा गया।")[0])
+                mat_info = b_mat_map[b_mat]
+                new_pool_id = f"POOL-{len(st.session_state.pools_data)+1:03d}"
+                hub_short = b_bay.split()[0]
+                new_pool = {
+                    "id": new_pool_id,
+                    "name": f"{hub_short} {b_mat.split('(')[0].strip()} Bulk Pool",
+                    "cat": b_mat,
+                    "target": int(b_ton),
+                    "pledged": 0,
+                    "rate": mat_info["rate"],
+                    "solo": mat_info["solo"],
+                    "deadline": "In 3 Days (Recurring)" if b_recur else "In 3 Days",
+                    "hub": b_bay,
+                    "status": "OPEN",
+                }
+                st.session_state.pools_data.append(new_pool)
+
+                nid = f"REQ-{len(st.session_state.pickups)+101}"
+                est_val = round(b_ton * mat_info["rate"], 2)
+                st.session_state.pickups.append({
+                    "id": nid,
+                    "user": st.session_state.user_name,
+                    "role": "BUSINESS",
+                    "phone": "+91 98110 44556",
+                    "area": b_bay,
+                    "lat": 28.5355 if "Okhla" in b_bay else 28.5284,
+                    "lng": 77.2728 if "Okhla" in b_bay else 77.2185,
+                    "materials": f"{b_mat} (~{b_ton:.0f} kg approx)",
+                    "est_weight": float(b_ton),
+                    "est_val": est_val,
+                    "slot": "Commercial Dispatch Bay",
+                    "status": "OPEN",
+                    "assigned_collector": None,
+                    "created_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                    "photo_svg": get_scrap_svg(mat_info["svg_key"], b_mat),
+                    "ai_vision": f"Commercial bulk dispatch request at {b_bay} linked to pooling consignment {new_pool_id}.",
+                    "ai_weight_details": f"Approx Declared: ~{b_ton:.1f} kg | Bulk Rate: ₹{mat_info['rate']}/kg | Pool: {new_pool_id}",
+                })
+
+                st.session_state.company_hub_inventory["max_hub_capacity"] += float(b_ton)
+                st.session_state.audit_logs.insert(0, {
+                    "action": "COMMERCIAL_POOL_CREATED",
+                    "user": st.session_state.user_name,
+                    "details": f"Created {new_pool_id} ({b_mat}, ~{b_ton:.0f}kg approx) and dispatch {nid} at {b_bay}",
+                    "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                })
+                st.success(tr(
+                    f"Commercial dispatch {nid} (~{b_ton:.0f} kg approx) booked! Active pooling consignment {new_pool_id} created and published to collectors.",
+                    f"वाणिज्यिक प्रेषण {nid} (~{b_ton:.0f} किग्रा लगभग) बुक हुआ! नया पूलिंग ग्रुप {new_pool_id} कबाड़ीवालों के लिए बनाया गया।"
+                )[0])
+                st.rerun()
 
     with b_col2:
         st.markdown("#### " + tr("GST Invoices & EPR Credit Certificates", "जीएसटी चालान व ईपीआर प्रमाण पत्र")[0])
@@ -2496,7 +2711,26 @@ elif current_role == "RECYCLER":
             s_rt = st.number_input(tr("Purchase Price (₹/kg)", "खरीद मूल्य (₹/किग्रा)")[0], min_value=1.0, value=31.5)
             st.write(f"**{tr('Total Settlement Outlay:', 'कुल निपटान खर्च:')[0]}** ₹{round(s_wt * s_rt, 2):,.2f}")
             if st.form_submit_button(tr("Record Weighbridge Slip", "वेजब्रिज पर्ची दर्ज करें")[0], type="primary"):
-                st.success(tr("Inbound weighbridge slip recorded and linked to collector ledger!", "वेजब्रिज पर्ची दर्ज हुई और खाता बही से जुड़ी!")[0])
+                slip_id = f"WB-{int(time.time()) % 100000}"
+                slip_total = round(s_wt * s_rt, 2)
+                if "weighbridge_slips" not in st.session_state:
+                    st.session_state["weighbridge_slips"] = []
+                st.session_state["weighbridge_slips"].insert(0, {
+                    "Slip #": slip_id,
+                    "Supplier": s_sup,
+                    "Net Weight (kg)": s_wt,
+                    "Rate (₹/kg)": s_rt,
+                    "Settlement (₹)": slip_total,
+                    "Recorded At": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                })
+                st.session_state.audit_logs.insert(0, {
+                    "action": "WEIGHBRIDGE_SLIP",
+                    "user": st.session_state.user_name,
+                    "details": f"Recorded slip {slip_id} for {s_sup}: {s_wt} kg @ ₹{s_rt}/kg (₹{slip_total:,.2f})",
+                    "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                })
+                st.success(tr(f"Inbound weighbridge slip {slip_id} recorded (₹{slip_total:,.2f}) and linked to collector ledger!", f"वेजब्रिज पर्ची {slip_id} (₹{slip_total:,.2f}) दर्ज हुई और खाता बही से जुड़ी!")[0])
+                st.rerun()
 
 
 # =============================================================
@@ -2714,55 +2948,64 @@ elif current_role == "ADMIN":
         if st.button(tr("Run AI Biometric Photo Match", "एआई बायोमेट्रिक फोटो मिलान चलाएं")[0], type="primary", use_container_width=True):
             with st.spinner(tr("Analyzing biometric landmarks, inter-pupillary distance, and document security watermark...", "बायोमेट्रिक लैंडमार्क, पुतलियों की दूरी और सुरक्षा वॉटरमार्क का विश्लेषण हो रहा है...")[0]):
                 time.sleep(0.6)
-
                 is_mismatch = (st.session_state.bio_test_type == "MISMATCH")
-                score = 34.2 if is_mismatch else (98.4 if st.session_state.bio_test_type == "DL" else 96.8)
-                liveness = 98.6
+                st.session_state["bio_last_result"] = {
+                    "mode": st.session_state.bio_test_type,
+                    "is_mismatch": is_mismatch,
+                    "score": 34.2 if is_mismatch else (98.4 if st.session_state.bio_test_type == "DL" else 96.8),
+                    "liveness": 98.6,
+                }
 
-                if not is_mismatch:
-                    st.success("**" + tr(f"Biometric Face Match Confirmed! (Similarity Score: {score}%)", f"बायोमेट्रिक चेहरा मिलान सफल! (समानता स्कोर: {score}%)")[0] + "**")
-                    b1, b2, b3 = st.columns(3)
-                    with b1:
-                        st.metric(tr("Facial Match", "चेहरा समानता")[0], f"{score}%", tr("High Confidence", "उच्च सटीकता")[0])
-                    with b2:
-                        st.metric(tr("Liveness Score", "जीवंतता स्कोर")[0], f"{liveness}%", tr("Anti-Spoof Passed", "एंटी-स्पूफ सफल")[0])
-                    with b3:
-                        st.metric(tr("Audit Status", "ऑडिट स्थिति")[0], "VERIFIED", tr("E-KYC Passed", "ई-केवाईसी सफल")[0])
+        bio_res = st.session_state.get("bio_last_result")
+        if bio_res:
+            is_mismatch = bio_res["is_mismatch"]
+            score = bio_res["score"]
+            liveness = bio_res["liveness"]
 
-                    st.markdown("##### " + tr("OCR Extracted Credentials:", "ओसीआर द्वारा निकाले गए विवरण:")[0])
-                    if st.session_state.bio_test_type == "DL":
-                        st.json({
-                            "document_type": "DRIVING_LICENCE",
-                            "document_number": "RJ-14-2022-00455",
-                            "full_name": "Shyam Sundar Sharma",
-                            "vehicle_class": "LMV-TR (Commercial Transport)",
-                            "valid_until": "13/07/2035",
-                            "issue_authority": "Ministry of Road Transport & Highways",
-                            "biometric_seal": "SHA256:49aa1b3398fe11cde88290145fa30b"
-                        })
-                    else:
-                        st.json({
-                            "document_type": "AADHAAR",
-                            "document_number": "4129 6638 6621",
-                            "full_name": "Ramesh Kumar Sahu",
-                            "dob": "15/08/1988",
-                            "gender": "Male",
-                            "address": "Jaipur, Rajasthan - 302015",
-                            "issue_authority": "UIDAI",
-                            "biometric_seal": "SHA256:7f8a92b9381c0029adbe991a0f8b1c"
-                        })
+            if not is_mismatch:
+                st.success("**" + tr(f"Biometric Face Match Confirmed! (Similarity Score: {score}%)", f"बायोमेट्रिक चेहरा मिलान सफल! (समानता स्कोर: {score}%)")[0] + "**")
+                b1, b2, b3 = st.columns(3)
+                with b1:
+                    st.metric(tr("Facial Match", "चेहरा समानता")[0], f"{score}%", tr("High Confidence", "उच्च सटीकता")[0])
+                with b2:
+                    st.metric(tr("Liveness Score", "जीवंतता स्कोर")[0], f"{liveness}%", tr("Anti-Spoof Passed", "एंटी-स्पूफ सफल")[0])
+                with b3:
+                    st.metric(tr("Audit Status", "ऑडिट स्थिति")[0], "VERIFIED", tr("E-KYC Passed", "ई-केवाईसी सफल")[0])
 
-                    if st.button(tr("Authorize Partner in Platform Registry Now", "साथी को प्लेटफॉर्म रजिस्ट्री में अधिकृत करें")[0], use_container_width=True):
-                        st.session_state.audit_logs.append({
-                            "action": "AI_PHOTO_MATCH_VERIFIED",
-                            "user": st.session_state.user_name,
-                            "details": f"Biometric photo match approved with score {score}%",
-                            "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-                        })
-                        st.success(tr("Partner credentials activated across all doorstep collection zones!", "साथी क्रेडेंशियल सभी डोरस्टेप संग्रह क्षेत्रों में सक्रिय हुए!")[0])
+                st.markdown("##### " + tr("OCR Extracted Credentials:", "ओसीआर द्वारा निकाले गए विवरण:")[0])
+                if bio_res["mode"] == "DL":
+                    st.json({
+                        "document_type": "DRIVING_LICENCE",
+                        "document_number": "RJ-14-2022-00455",
+                        "full_name": "Shyam Sundar Sharma",
+                        "vehicle_class": "LMV-TR (Commercial Transport)",
+                        "valid_until": "13/07/2035",
+                        "issue_authority": "Ministry of Road Transport & Highways",
+                        "biometric_seal": "SHA256:49aa1b3398fe11cde88290145fa30b"
+                    })
                 else:
-                    st.error("**" + tr(f"Biometric Mismatch Detected (Similarity Score: {score}%)", f"बायोमेट्रिक बेमेल का पता चला (समानता स्कोर: {score}%)")[0] + "**")
-                    st.warning(tr("The facial geometry on the live photograph does not align with the government ID card photograph. Request document re-upload.", "लाइव फोटो का चेहरा सरकारी पहचान पत्र के चेहरे से मेल नहीं खाता। दस्तावेज पुनः अपलोड करने का अनुरोध करें।")[0])
+                    st.json({
+                        "document_type": "AADHAAR",
+                        "document_number": "4129 6638 6621",
+                        "full_name": "Ramesh Kumar Sahu",
+                        "dob": "15/08/1988",
+                        "gender": "Male",
+                        "address": "Jaipur, Rajasthan - 302015",
+                        "issue_authority": "UIDAI",
+                        "biometric_seal": "SHA256:7f8a92b9381c0029adbe991a0f8b1c"
+                    })
+
+                if st.button(tr("Authorize Partner in Platform Registry Now", "साथी को प्लेटफॉर्म रजिस्ट्री में अधिकृत करें")[0], use_container_width=True):
+                    st.session_state.audit_logs.insert(0, {
+                        "action": "AI_PHOTO_MATCH_VERIFIED",
+                        "user": st.session_state.user_name,
+                        "details": f"Biometric photo match approved with score {score}%",
+                        "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                    })
+                    st.success(tr("Partner credentials activated across all doorstep collection zones!", "साथी क्रेडेंशियल सभी डोरस्टेप संग्रह क्षेत्रों में सक्रिय हुए!")[0])
+            else:
+                st.error("**" + tr(f"Biometric Mismatch Detected (Similarity Score: {score}%)", f"बायोमेट्रिक बेमेल का पता चला (समानता स्कोर: {score}%)")[0] + "**")
+                st.warning(tr("The facial geometry on the live photograph does not align with the government ID card photograph. Request document re-upload.", "लाइव फोटो का चेहरा सरकारी पहचान पत्र के चेहरे से मेल नहीं खाता। दस्तावेज पुनः अपलोड करने का अनुरोध करें।")[0])
 
     with a_tab2:
         st.markdown("#### " + tr("Mandi Benchmark Rate Editor", "मंडी बेंचमार्क थोक दर संपादक")[0])
