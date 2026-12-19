@@ -2564,6 +2564,7 @@ if current_role == "HOUSEHOLD":
                     "lat": 28.5684 + (len(st.session_state.pickups) * 0.002),
                     "lng": 77.2195 + (len(st.session_state.pickups) * 0.002),
                     "materials": f"{mat_display_name} (~{fine_wt} kg approx)",
+                    "category_key": mat_key,
                     "est_weight": fine_wt,
                     "est_val": live_payout,
                     "slot": h_slot,
@@ -2574,10 +2575,76 @@ if current_role == "HOUSEHOLD":
                     "ai_vision": ai_vision_text,
                     "ai_weight_details": ai_details_text
                 }
-                st.session_state.pickups.append(new_order)
-                success_msg = tr(f"Pickup {nid} scheduled with scrap photo attached (~{fine_wt} kg approx)! Nearest verified collectors will weigh the original weight on site.", f"पिकअप {nid} फोटो सहित शेड्यूल हुआ (~{fine_wt} किग्रा लगभग)! असली वजन कबाड़ीवाले द्वारा स्थल पर तौला जाएगा।")[0] if has_photo else tr(f"Pickup {nid} scheduled (~{fine_wt} kg approx)! Order broadcast to nearest verified collectors for on-site scale verification.", f"पिकअप {nid} शेड्यूल हुआ (~{fine_wt} किग्रा लगभग)! ऑर्डर नजदीकी कबाड़ीवाले को भेजा गया।")[0]
-                st.success(success_msg)
-                st.rerun()
+
+                # Check if an active (OPEN / ACCEPTED) request for the same material already exists
+                active_same_mat = None
+                mat_disp_low = mat_display_name.lower()
+                for existing_p in user_pickups:
+                    if existing_p["status"] in ("OPEN", "ACCEPTED"):
+                        ex_cat = existing_p.get("category_key", "")
+                        ex_mat_low = str(existing_p.get("materials", "")).lower()
+                        if (
+                            (ex_cat and ex_cat == mat_key)
+                            or mat_disp_low in ex_mat_low
+                            or (mat_key == "plastic" and any(w in ex_mat_low for w in ["plastic", "pet", "hdpe", "प्लास्टिक"]))
+                            or (mat_key == "paper" and any(w in ex_mat_low for w in ["paper", "cardboard", "kraft", "कागज़", "गत्ता"]))
+                            or (mat_key == "metal" and any(w in ex_mat_low for w in ["metal", "copper", "iron", "steel", "brass", "aluminium", "धातु"]))
+                            or (mat_key == "ewaste" and any(w in ex_mat_low for w in ["e-waste", "ewaste", "server", "board", "ई-कचरा"]))
+                            or (mat_key == "glass" and ("glass" in ex_mat_low or "कांच" in ex_mat_low))
+                            or (mat_key == "rubber" and any(w in ex_mat_low for w in ["rubber", "tyre", "tire", "रबर", "टायर"]))
+                        ):
+                            active_same_mat = existing_p
+                            break
+
+                if active_same_mat is not None:
+                    st.session_state["hh_dup_pending"] = {
+                        "order": new_order,
+                        "existing_id": active_same_mat["id"],
+                        "existing_status": active_same_mat["status"],
+                        "existing_mat": active_same_mat["materials"],
+                        "has_photo": has_photo,
+                    }
+                    st.session_state["hh_booking_feedback"] = None
+                    st.rerun()
+                else:
+                    st.session_state.pickups.append(new_order)
+                    st.session_state["hh_dup_pending"] = None
+                    st.session_state["hh_booking_feedback"] = (
+                        tr(
+                            f"Request Submitted! Pickup {nid} scheduled (~{fine_wt} kg approx). Nearest verified collectors will weigh the original weight on site.",
+                            f"अनुरोध सबमिट हो गया! पिकअप {nid} (~{fine_wt} किग्रा लगभग) शेड्यूल हुआ। असली वजन कबाड़ीवाले द्वारा स्थल पर तौला जाएगा।"
+                        )[0]
+                    )
+                    st.rerun()
+
+            # Duplicate-material confirmation warning (if user clicked submit when same material is already OPEN/ACCEPTED)
+            dup_pending = st.session_state.get("hh_dup_pending")
+            if dup_pending:
+                st.warning(tr(
+                    f"Confirmation Required: You already have an active {dup_pending['existing_status']} request ({dup_pending['existing_id']} — {dup_pending['existing_mat']}) for this same material. Do you still want to submit another request?",
+                    f"पुष्टि आवश्यक: इसी सामग्री के लिए आपका एक सक्रिय {dup_pending['existing_status']} अनुरोध ({dup_pending['existing_id']} — {dup_pending['existing_mat']}) पहले से मौजूद है। क्या आप फिर भी एक और अनुरोध सबमिट करना चाहते हैं?"
+                )[0])
+                dc1, dc2 = st.columns(2)
+                with dc1:
+                    if st.button(tr("Yes, Submit Another Request", "हाँ, एक और अनुरोध सबमिट करें")[0], key="hh_confirm_dup_yes", type="primary", width="stretch"):
+                        pend_order = dup_pending["order"]
+                        pend_order["id"] = f"REQ-{len(st.session_state.pickups)+101}"
+                        st.session_state.pickups.append(pend_order)
+                        st.session_state["hh_dup_pending"] = None
+                        st.session_state["hh_booking_feedback"] = tr(
+                            f"Request Submitted! Pickup {pend_order['id']} (~{pend_order['est_weight']} kg approx) added.",
+                            f"अनुरोध सबमिट हो गया! पिकअप {pend_order['id']} (~{pend_order['est_weight']} किग्रा लगभग) जोड़ा गया।"
+                        )[0]
+                        st.rerun()
+                with dc2:
+                    if st.button(tr("Cancel Duplicate Request", "रद्द करें")[0], key="hh_confirm_dup_cancel", width="stretch"):
+                        st.session_state["hh_dup_pending"] = None
+                        st.rerun()
+
+            # Persistent confirmation banner after request submission
+            if st.session_state.get("hh_booking_feedback"):
+                st.success(st.session_state["hh_booking_feedback"])
+                st.session_state["hh_booking_feedback"] = None
 
             st.markdown("---")
             st.markdown("##### " + tr("Neighborhood Collector Radar Map", "नजदीकी कबाड़ीवाला रडार मैप")[0])
