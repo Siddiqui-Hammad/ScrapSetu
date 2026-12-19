@@ -151,7 +151,7 @@ Rules:
     try:
         client = genai.Client(api_key=api_key)
         interaction = client.interactions.create(
-            model="gemini-4-hydrogen",
+            model="gemini-3.5-flash-lite",
             input=[
                 {"type": "text", "text": prompt},
                 {"type": "image", "data": b64_data, "mime_type": mime_type},
@@ -162,6 +162,7 @@ Rules:
                 "schema": SCRAP_VISION_SCHEMA,
             },
             store=False,
+            timeout=25.0,
         )
         raw_text = (interaction.output_text or "").strip()
         if raw_text.startswith("```"):
