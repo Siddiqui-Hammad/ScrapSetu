@@ -1882,33 +1882,52 @@ function runTooltipInjector() {{
         pStyle.textContent = `
             html, body {{ color-scheme: ${{isDarkTheme ? "dark" : "light"}}; }}
 
-            /* Selectbox inputs (Main & Sidebar — ALL Streamlit Cloud versions) */
+            /* Selectbox & MultiSelect inputs + chevron caps (Main & Sidebar — ALL Streamlit versions) */
             html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"],
             html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] div,
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] span,
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] button,
             html body [data-testid="stMain"] [data-testid="stSelectbox"] [role="combobox"],
-            html body [data-testid="stMain"] [data-testid="stSelectbox"] [role="combobox"] div {{
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] [role="combobox"] div,
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] button,
+            html body [data-testid="stMain"] [data-testid="stMultiSelect"] div[data-baseweb="select"],
+            html body [data-testid="stMain"] [data-testid="stMultiSelect"] div[data-baseweb="select"] div,
+            html body [data-testid="stMain"] [data-testid="stMultiSelect"] div[data-baseweb="select"] button {{
                 background-color: ${{pSurf}} !important;
                 background: ${{pSurf}} !important;
                 color: ${{pText}} !important;
             }}
-            html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div {{
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+            html body [data-testid="stMain"] [data-testid="stMultiSelect"] div[data-baseweb="select"] > div {{
                 border: 1px solid ${{pBorder}} !important;
                 border-radius: 8px !important;
+                overflow: hidden !important;
             }}
-            html body [data-testid="stMain"] [data-testid="stSelectbox"] input {{
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] input,
+            html body [data-testid="stMain"] [data-testid="stMultiSelect"] input {{
                 color: ${{pText}} !important;
                 background: transparent !important;
                 -webkit-text-fill-color: ${{pText}} !important;
             }}
-            html body [data-testid="stMain"] [data-testid="stSelectbox"] svg {{
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] svg,
+            html body [data-testid="stMain"] [data-testid="stMultiSelect"] svg {{
                 color: ${{pMuted}} !important;
                 fill: ${{pMuted}} !important;
                 background: transparent !important;
             }}
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] svg rect,
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] svg path[fill="none"],
+            html body [data-testid="stMain"] [data-testid="stMultiSelect"] svg rect,
+            html body [data-testid="stMain"] [data-testid="stMultiSelect"] svg path[fill="none"] {{
+                fill: transparent !important;
+            }}
             html body [data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"],
             html body [data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] div,
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] span,
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] button,
             html body [data-testid="stSidebar"] [data-testid="stSelectbox"] [role="combobox"],
-            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] [role="combobox"] div {{
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] [role="combobox"] div,
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] button {{
                 background-color: ${{pSbIn}} !important;
                 background: ${{pSbIn}} !important;
                 color: ${{pSbTxt}} !important;
@@ -1916,6 +1935,7 @@ function runTooltipInjector() {{
             html body [data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div {{
                 border: 1px solid ${{pSbBd}} !important;
                 border-radius: 8px !important;
+                overflow: hidden !important;
             }}
             html body [data-testid="stSidebar"] [data-testid="stSelectbox"] input {{
                 color: ${{pSbTxt}} !important;
@@ -1926,6 +1946,152 @@ function runTooltipInjector() {{
                 color: ${{pSbTxt}} !important;
                 fill: ${{pSbTxt}} !important;
                 background: transparent !important;
+            }}
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] svg rect,
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] svg path[fill="none"] {{
+                fill: transparent !important;
+            }}
+
+            /* ALL Text Inputs, Password Fields, Textareas, Number/Date/Time Inputs (ALL Streamlit versions) */
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"],
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"] div,
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"] button,
+            html body [data-testid="stMain"] [data-testid="stTextAreaRootElement"],
+            html body [data-testid="stMain"] [data-testid="stTextAreaRootElement"] div,
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"],
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"] div,
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"] button,
+            html body [data-testid="stMain"] [data-testid="stDateInput"] div[data-baseweb="input"],
+            html body [data-testid="stMain"] [data-testid="stDateInput"] div[data-baseweb="input"] div,
+            html body [data-testid="stMain"] [data-testid="stTimeInput"] div[data-baseweb="select"] > div,
+            html body [data-testid="stMain"] div[data-baseweb="input"],
+            html body [data-testid="stMain"] div[data-baseweb="input"] div,
+            html body [data-testid="stMain"] div[data-baseweb="base-input"],
+            html body [data-testid="stMain"] div[data-baseweb="base-input"] div,
+            html body [data-testid="stMain"] div[data-baseweb="textarea"],
+            html body [data-testid="stMain"] div[data-baseweb="textarea"] div {{
+                background-color: ${{pSurf}} !important;
+                background: ${{pSurf}} !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"],
+            html body [data-testid="stMain"] [data-testid="stTextAreaRootElement"],
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"],
+            html body [data-testid="stMain"] [data-testid="stDateInput"] div[data-baseweb="input"] {{
+                border: 1px solid ${{pBorder}} !important;
+                border-radius: 8px !important;
+                overflow: hidden !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"] input,
+            html body [data-testid="stMain"] [data-testid="stTextAreaRootElement"] textarea,
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"] input,
+            html body [data-testid="stMain"] input[type="text"],
+            html body [data-testid="stMain"] input[type="password"],
+            html body [data-testid="stMain"] input[type="number"],
+            html body [data-testid="stMain"] input[type="email"],
+            html body [data-testid="stMain"] input[type="search"],
+            html body [data-testid="stMain"] input[type="tel"],
+            html body [data-testid="stMain"] textarea {{
+                background-color: ${{pSurf}} !important;
+                background: ${{pSurf}} !important;
+                color: ${{pText}} !important;
+                -webkit-text-fill-color: ${{pText}} !important;
+                caret-color: ${{pText}} !important;
+            }}
+            html body [data-testid="stMain"] input::placeholder,
+            html body [data-testid="stMain"] textarea::placeholder {{
+                color: ${{pMuted}} !important;
+                -webkit-text-fill-color: ${{pMuted}} !important;
+                opacity: 1 !important;
+            }}
+            html body [data-testid="stMain"] input:-webkit-autofill,
+            html body [data-testid="stMain"] input:-webkit-autofill:hover,
+            html body [data-testid="stMain"] input:-webkit-autofill:focus,
+            html body [data-testid="stMain"] textarea:-webkit-autofill {{
+                -webkit-box-shadow: 0 0 0 1000px ${{pSurf}} inset !important;
+                -webkit-text-fill-color: ${{pText}} !important;
+                caret-color: ${{pText}} !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"] svg,
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"] svg,
+            html body [data-testid="stMain"] [data-testid="stDateInput"] svg {{
+                color: ${{pMuted}} !important;
+                fill: ${{pMuted}} !important;
+                background: transparent !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"] svg rect,
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"] svg path[fill="none"],
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"] svg rect,
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"] svg path[fill="none"] {{
+                fill: transparent !important;
+            }}
+            html body [data-testid="stMain"] span[data-baseweb="tag"] {{
+                background-color: ${{pAccentSoft}} !important;
+                color: ${{pAccentText}} !important;
+                border: 1px solid ${{pAccent}} !important;
+            }}
+            html body div[data-baseweb="calendar"],
+            html body div[data-baseweb="calendar"] div {{
+                background-color: ${{pElev}} !important;
+                color: ${{pText}} !important;
+            }}
+            /* Camera & Audio controls + Checkbox + Toggle + Slider label */
+            html body [data-testid="stCameraInput"] > div,
+            html body [data-testid="stAudioInput"] > div {{
+                background-color: ${{pSurf2}} !important;
+                background: ${{pSurf2}} !important;
+                border: 1px solid ${{pBorder}} !important;
+                border-radius: 10px !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stCameraInput"] button,
+            html body [data-testid="stAudioInput"] button {{
+                background-color: ${{pSurf}} !important;
+                background: ${{pSurf}} !important;
+                border: 1px solid ${{pBorder}} !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stAudioInput"] span,
+            html body [data-testid="stAudioInput"] time {{
+                background-color: transparent !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stCheckbox"] [data-baseweb="checkbox"] > span:first-child {{
+                background-color: ${{pSurf}} !important;
+                border-color: ${{pRingBd}} !important;
+            }}
+            html body [data-testid="stCheckbox"] [data-baseweb="checkbox"]:has(input:checked) > span:first-child {{
+                background-color: ${{pAccent}} !important;
+                border-color: ${{pAccent}} !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stExpander"] summary,
+            html body [data-testid="stMain"] [data-testid="stExpander"] details {{
+                background-color: ${{pSurf}} !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stForm"] {{
+                background-color: ${{pSurf}} !important;
+                border: 1px solid ${{pBorder}} !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stAlert"] {{
+                color: ${{pText}} !important;
+            }}
+            /* Remove double inner borders on Streamlit input wrappers */
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"] div[data-baseweb="input"],
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"] div[data-baseweb="base-input"],
+            html body [data-testid="stMain"] [data-testid="stTextAreaRootElement"] div[data-baseweb="base-input"],
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"] div[data-baseweb="input"],
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"] div[data-baseweb="base-input"] {{
+                border: none !important;
+                box-shadow: none !important;
+            }}
+            /* Focus ring highlight */
+            html body [data-testid="stMain"] [data-testid="stTextInputRootElement"]:focus-within,
+            html body [data-testid="stMain"] [data-testid="stTextAreaRootElement"]:focus-within,
+            html body [data-testid="stMain"] [data-testid="stNumberInputContainer"]:focus-within,
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within {{
+                border-color: ${{pAccent}} !important;
+                box-shadow: 0 0 0 1px ${{pAccent}} !important;
             }}
 
             /* Portaled Dropdown Popovers & Virtual Lists (SOLID surfaces — zero white bleed!) */
@@ -2059,6 +2225,18 @@ function runTooltipInjector() {{
             }}
         `;
         doc.head.appendChild(pStyle);
+
+        // Keep scrapsetu-portal-theme pinned as the LAST element in <head>
+        // so late-injected Streamlit Cloud Emotion styles can never override it.
+        if (!window.parent.__scrapsetuStyleObs) {{
+            window.parent.__scrapsetuStyleObs = new MutationObserver(function() {{
+                const ps = doc.getElementById("scrapsetu-portal-theme");
+                if (ps && doc.head.lastElementChild !== ps) {{
+                    doc.head.appendChild(ps);
+                }}
+            }});
+            window.parent.__scrapsetuStyleObs.observe(doc.head, {{ childList: true }});
+        }}
 
         let tip = doc.getElementById("scrapsetu-tooltip");
         if (!tip) {{
@@ -3424,11 +3602,14 @@ is_hi = (st.session_state.get("lang", "en") == "hi")
 is_light = (st.session_state.get("theme", "light") == "light")
 ws_page = st.session_state.get("workspace_page", "DASHBOARD")
 
-# Apply queued role sync BEFORE instantiating either selectbox widget
+# Apply queued role sync BEFORE instantiating either selectbox widget (avoids Session State warning)
 if st.session_state.get("pending_role_sync"):
     _sync_r = st.session_state.pop("pending_role_sync")
     st.session_state["sb_role_select"] = _sync_r
     st.session_state["top_role_switcher"] = _sync_r
+else:
+    st.session_state.setdefault("sb_role_select", st.session_state.current_role)
+    st.session_state.setdefault("top_role_switcher", st.session_state.current_role)
 
 # Consistent Deep Forest-Green Collapsible Sidebar across ALL 5 Portals
 with st.sidebar:
@@ -3456,7 +3637,6 @@ with st.sidebar:
     sb_role = st.selectbox(
         tr("Active Role", "सक्रिय भूमिका")[0],
         ["HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER", "ADMIN"],
-        index=["HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER", "ADMIN"].index(st.session_state.current_role),
         key="sb_role_select",
         label_visibility="collapsed",
     )
@@ -3553,7 +3733,6 @@ with t_col6:
     switch_to = st.selectbox(
         tr("Role:", "भूमिका:")[0],
         ["ADMIN", "HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER"],
-        index=["ADMIN", "HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER"].index(st.session_state.current_role),
         label_visibility="collapsed",
         key="top_role_switcher",
         help=tr("Switch active dashboard role", "सक्रिय भूमिका डैशबोर्ड बदलें")[0]
