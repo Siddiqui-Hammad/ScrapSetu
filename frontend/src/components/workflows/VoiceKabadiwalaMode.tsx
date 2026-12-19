@@ -24,6 +24,7 @@ import {
 import { Button } from '../ui/button';
 import { apiClient } from '@/lib/api-client';
 import { VoiceCommandResponse } from '@/types';
+import { useAppStore } from '../../store/appStore';
 
 interface Props {
   isOpen: boolean;
@@ -36,9 +37,10 @@ export const VoiceKabadiwalaMode: React.FC<Props> = ({
   onClose,
   onExecuteAction,
 }) => {
+  const { language: appLanguage, setLanguage: setAppLanguage } = useAppStore();
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
-  const [language, setLanguage] = useState<'hi' | 'en'>('hi');
+  const [language, setLanguage] = useState<'hi' | 'en'>(appLanguage);
   const [audioFeedback, setAudioFeedback] = useState(true);
   const [isSupported, setIsSupported] = useState(true);
   const [processing, setProcessing] = useState(false);
@@ -48,12 +50,18 @@ export const VoiceKabadiwalaMode: React.FC<Props> = ({
 
   const recognitionRef = useRef<any>(null);
 
-  // Check speech recognition support & network
+  useEffect(() => {
+    setLanguage(appLanguage);
+  }, [appLanguage]);
+
+  // Check speech recognition support & network (with proper listener cleanup)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setIsOnline(navigator.onLine);
-      window.addEventListener('online', () => setIsOnline(true));
-      window.addEventListener('offline', () => setIsOnline(false));
+      const onOnline = () => setIsOnline(true);
+      const onOffline = () => setIsOnline(false);
+      window.addEventListener('online', onOnline);
+      window.addEventListener('offline', onOffline);
 
       const SpeechRecognition =
         (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -61,6 +69,16 @@ export const VoiceKabadiwalaMode: React.FC<Props> = ({
       if (!SpeechRecognition) {
         setIsSupported(false);
       }
+
+      return () => {
+        window.removeEventListener('online', onOnline);
+        window.removeEventListener('offline', onOffline);
+        if (recognitionRef.current) {
+          try {
+            recognitionRef.current.abort();
+          } catch (_) {}
+        }
+      };
     }
   }, []);
 
@@ -147,6 +165,10 @@ export const VoiceKabadiwalaMode: React.FC<Props> = ({
     try {
       const res = await apiClient.voice.processCommand(textToProcess, language, isOnline);
       setVoiceResult(res);
+
+      if (res.recognizedAction === 'SET_LANGUAGE' && res.parameters?.language) {
+        setAppLanguage(res.parameters.language === 'hi' ? 'hi' : 'en');
+      }
 
       if (res.requiresConfirmation) {
         setConfirmationOpen(true);

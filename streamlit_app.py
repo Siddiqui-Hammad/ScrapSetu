@@ -742,21 +742,257 @@ runTooltipInjector();
 
 
 # -------------------------------------------------------------
-# 2. Strict Bilingual Helper System
+# 2. Strict Bilingual Helper System & Persistent Theme State
 # -------------------------------------------------------------
 # Rule: Visible text shows ONLY preferred language.
 # Alternate language is shown ONLY on hover (tooltip / data-trans).
+try:
+    _qp_lang = st.query_params.get("lang", "")
+    _qp_theme = st.query_params.get("theme", "")
+except Exception:
+    _qp_lang = ""
+    _qp_theme = ""
+
 if "lang" not in st.session_state:
-    st.session_state.lang = "en"
+    st.session_state.lang = _qp_lang if _qp_lang in ("en", "hi") else "en"
+if "theme" not in st.session_state:
+    st.session_state.theme = _qp_theme if _qp_theme in ("dark", "light") else "dark"
+if "show_search" not in st.session_state:
+    st.session_state.show_search = False
+if "show_settings" not in st.session_state:
+    st.session_state.show_settings = False
+if "show_notifications" not in st.session_state:
+    st.session_state.show_notifications = False
+if "default_address" not in st.session_state:
+    st.session_state.default_address = "South Extension II, Block C, New Delhi"
+if "voice_last_feedback" not in st.session_state:
+    st.session_state.voice_last_feedback = None
+if "search_prefill" not in st.session_state:
+    st.session_state.search_prefill = ""
+
+
+def set_language(new_lang: str):
+    """Switch application language instantly and persist in query params."""
+    clean = "hi" if new_lang == "hi" else "en"
+    st.session_state.lang = clean
+    try:
+        st.query_params["lang"] = clean
+    except Exception:
+        pass
+
+
+def set_theme(new_theme: str):
+    """Switch dark/light theme instantly and persist in query params."""
+    clean = "light" if new_theme == "light" else "dark"
+    st.session_state.theme = clean
+    try:
+        st.query_params["theme"] = clean
+    except Exception:
+        pass
+
+
+# Light Mode CSS Override (preserves Obsidian Dark Emerald as default)
+if st.session_state.get("theme", "dark") == "light":
+    st.markdown("""
+<style>
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+        background-color: #F4F9F6 !important;
+        color: #0F291E !important;
+    }
+    header[data-testid="stHeader"], [data-testid="stHeader"] {
+        background-color: #FFFFFF !important;
+        border-bottom: 1px solid #C6DFD2 !important;
+        color: #0F291E !important;
+    }
+    header[data-testid="stHeader"] *, header[data-testid="stHeader"] svg {
+        color: #065F46 !important;
+        fill: #065F46 !important;
+    }
+    [data-testid="stSidebar"], section[data-testid="stSidebar"] {
+        background-color: #FFFFFF !important;
+        border-right: 1px solid #C6DFD2 !important;
+    }
+    p, span, div, label, li {
+        color: #122B20 !important;
+    }
+    .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4, .stMarkdown h5, .stMarkdown h6 {
+        color: #052E16 !important;
+    }
+    .stCaption, [data-testid="stCaptionContainer"] p {
+        color: #4B6358 !important;
+    }
+    .kpi-card {
+        background: #FFFFFF !important;
+        border: 1px solid #B7D7C7 !important;
+        box-shadow: 0 4px 12px rgba(6, 78, 59, 0.08) !important;
+    }
+    .kpi-val {
+        color: #047857 !important;
+    }
+    .kpi-lbl {
+        color: #3F5A4E !important;
+    }
+    .top-user-bar {
+        background: linear-gradient(135deg, #065F46 0%, #047857 100%) !important;
+        border: 1px solid #059669 !important;
+    }
+    .top-user-bar *, .top-user-bar span, .top-user-bar b, .top-user-bar code {
+        color: #ECFDF5 !important;
+    }
+    [data-baseweb="input"], [data-baseweb="select"] > div, textarea {
+        background-color: #FFFFFF !important;
+        color: #0F291E !important;
+        border-color: #A7CFC0 !important;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #FFFFFF !important;
+        border-color: #C6DFD2 !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
 
 def tr(en_text, hi_text):
     is_hi = (st.session_state.get("lang", "en") == "hi")
     return (hi_text, en_text) if is_hi else (en_text, hi_text)
 
+
 def tr_span(en_text, hi_text, extra_style=""):
     main, alt = tr(en_text, hi_text)
     clean_alt = html.escape(str(alt))
     return f'<span class="bilingual-hover-tip" data-trans="{clean_alt}" title="{clean_alt}" style="{extra_style}">{main}</span>'
+
+
+# Verified Free High-Resolution Photography (Unsplash HTTP 200 image/jpeg)
+REAL_SCRAP_IMAGES = {
+    "plastic": "https://images.unsplash.com/photo-1743342716826-1fb32cc467d9?auto=format&fit=crop&w=800&q=80",
+    "metal": "https://images.unsplash.com/photo-1761665698864-02b1afa9060e?auto=format&fit=crop&w=800&q=80",
+    "paper": "https://images.unsplash.com/photo-1507560461415-997cd00bfd45?auto=format&fit=crop&w=800&q=80",
+    "ewaste": "https://images.unsplash.com/photo-1610812387871-806d3db9f5aa?auto=format&fit=crop&w=800&q=80",
+    "glass": "https://images.unsplash.com/photo-1706468808971-ee72122572b6?auto=format&fit=crop&w=800&q=80",
+    "rubber": "https://images.unsplash.com/photo-1756364694508-cb2f52a80e27?auto=format&fit=crop&w=800&q=80",
+    "others": "https://images.unsplash.com/photo-1604187351574-c75ca79f5807?auto=format&fit=crop&w=800&q=80",
+}
+
+
+def render_scrap_img_tag(cat_id: str, alt_text: str, fallback_svg: str, height_px: int = 210) -> str:
+    """Render verified Unsplash photo with lazy loading, alt text, and automatic inline SVG fallback."""
+    url = REAL_SCRAP_IMAGES.get(cat_id, REAL_SCRAP_IMAGES["others"])
+    safe_alt = html.escape(str(alt_text))
+    safe_fb = html.escape(fallback_svg, quote=True)
+    return (
+        f'<img src="{url}" alt="{safe_alt}" loading="lazy" '
+        f'onerror="this.onerror=null;this.src=\'{safe_fb}\';" '
+        f'style="width:100%; height:{height_px}px; object-fit:cover; border-radius:12px; '
+        f'border:1px solid rgba(16, 185, 129, 0.4); margin-bottom:8px; display:block;">'
+    )
+
+
+def parse_and_execute_voice_command(raw_text: str):
+    """Parse natural Hindi, Hinglish, or English voice commands and execute real app actions.
+    Returns (handled: bool, confirmation_message: str).
+    """
+    text = (raw_text or "").strip().lower()
+    if not text:
+        return False, tr(
+            "Please speak or type a command, for example: 'Open settings', 'Switch to Hindi', or 'सेटिंग्स खोलो'.",
+            "कृपया कोई कमांड बोलें या लिखें, जैसे: 'सेटिंग्स खोलो', 'भाषा हिंदी कर दो', या 'होम पेज पर जाओ'।"
+        )[0]
+
+    # 1. Language switch -> Hindi
+    if any(p in text for p in ["भाषा हिंदी", "हिंदी कर", "hindi kar", "hindi karo", "switch to hindi", "language hindi", "हिंदी भाषा", "hindi mode"]):
+        set_language("hi")
+        return True, "भाषा तुरंत हिंदी में बदल दी गई है।"
+
+    # 2. Language switch -> English
+    if any(p in text for p in ["भाषा इंग्लिश", "इंग्लिश कर", "अंग्रेजी कर", "english kar", "english karo", "switch to english", "language english", "english mode"]):
+        set_language("en")
+        return True, "Application language switched immediately to English."
+
+    # 3. Dark mode ON
+    if any(p in text for p in ["डार्क मोड", "डार्क थीम", "dark mode", "dark theme", "andhera mode", "black theme"]):
+        set_theme("dark")
+        return True, tr("Dark mode enabled.", "डार्क मोड चालू कर दिया गया है।")[0]
+
+    # 4. Light mode ON
+    if any(p in text for p in ["लाइट मोड", "लाइट थीम", "light mode", "light theme", "ujala mode", "white theme", "सफेद थीम"]):
+        set_theme("light")
+        return True, tr("Light mode enabled.", "लाइट मोड चालू कर दिया गया है।")[0]
+
+    # 5. Open Settings
+    if any(p in text for p in ["सेटिंग", "settings", "setting", "समायोजन", "preference"]):
+        st.session_state.show_settings = True
+        st.session_state.show_search = False
+        st.session_state.show_notifications = False
+        return True, tr("Settings panel opened.", "सेटिंग्स पैनल खोल दिया गया है।")[0]
+
+    # 6. Open Search
+    if any(p in text for p in ["सर्च", "खोज", "search", "khojo", "find", "dhundo", "ढूंढो"]):
+        st.session_state.show_search = True
+        st.session_state.show_settings = False
+        st.session_state.show_notifications = False
+        return True, tr("Global search opened.", "सर्च पैनल खोल दिया गया है।")[0]
+
+    # 7. Notifications
+    if any(p in text for p in ["नोटिफिकेशन", "सूचना", "notification", "alerts", "alert", "खबर"]):
+        st.session_state.show_notifications = True
+        st.session_state.show_search = False
+        st.session_state.show_settings = False
+        return True, tr("Notifications panel opened.", "सूचनाएं (नोटिफिकेशन) खोल दी गई हैं।")[0]
+
+    # 8. Mandi rates -> Open search prefilled with rates
+    if any(p in text for p in ["रेट", "भाव", "rate", "rates", "mandi", "मंडी", "price", "कीमत"]):
+        st.session_state.show_search = True
+        st.session_state.search_prefill = "rate"
+        st.session_state.show_settings = False
+        return True, tr("Showing live scrap benchmark rates in Search.", "सर्च में लाइव मंडी दरें दिखाई जा रही हैं।")[0]
+
+    # 9. Go Home / Household Portal
+    if any(p in text for p in ["होम पेज", "होम", "घरेलू", "home", "household", "ghar", "book pickup", "पिकअप बुक"]):
+        st.session_state.current_role = "HOUSEHOLD"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Navigated to Home (Household Recycling Dashboard).", "होम पेज (घरेलू रीसाइक्लिंग डैशबोर्ड) खोल दिया गया है।")[0]
+
+    # 10. Collector / Pickups / Pools / Smart Buyer Matching
+    if any(p in text for p in ["पूल", "pool", "पिकअप", "pickup", "कबाड़ी", "collector", "kabadi", "job", "जॉब", "buyer", "खरीदार", "पासपोर्ट", "passport", "रूट", "route"]):
+        st.session_state.current_role = "COLLECTOR"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened Collector Terminal (Pickups, Matching, Pooling & Passport).", "कबाड़ीवाला टर्मिनल (पिकअप, मिलान, पूलिंग व पासपोर्ट) खोल दिया गया है।")[0]
+
+    # 11. Commercial Business Dashboard
+    if any(p in text for p in ["बिजनेस", "व्यापार", "वाणिज्यिक", "business", "commercial", "bulk", "बल्क"]):
+        st.session_state.current_role = "BUSINESS"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened Commercial Business Dashboard.", "वाणिज्यिक बिजनेस डैशबोर्ड खोल दिया गया है।")[0]
+
+    # 12. Recycler Mill Portal
+    if any(p in text for p in ["रीसाइक्लर", "कारखाना", "मिल", "recycler", "mill", "factory", "weighbridge", "वेजब्रिज"]):
+        st.session_state.current_role = "RECYCLER"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened Recycler Facility Portal.", "रीसाइक्लिंग कारखाना पोर्टल खोल दिया गया है।")[0]
+
+    # 13. Admin / KYC Console
+    if any(p in text for p in ["एडमिन", "प्रशासक", "admin", "kyc", "केवाईसी", "audit", "ऑडिट", "database", "डेटाबेस"]):
+        st.session_state.current_role = "ADMIN"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened Administrator Console.", "एडमिन कंसोल खोल दिया गया है।")[0]
+
+    # 14. Show current Dashboard (close drawers)
+    if any(p in text for p in ["डैशबोर्ड", "dashboard", "मुख्य पेज", "main page", "close", "बंद करो"]):
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        st.session_state.show_notifications = False
+        return True, tr(f"Showing {st.session_state.current_role} dashboard.", f"{st.session_state.current_role} डैशबोर्ड दिखाया जा रहा है।")[0]
+
+    return False, tr(
+        f"Sorry, I didn't understand '{raw_text}'. Please repeat or try: 'Open settings', 'Switch to Hindi', 'Dark mode', 'Open search', or 'Show dashboard'.",
+        f"माफ़ कीजिए, '{raw_text}' समझ नहीं आया। कृपया दोबारा बोलें या प्रयास करें: 'सेटिंग्स खोलो', 'भाषा हिंदी कर दो', 'डार्क मोड चालू करो', 'सर्च खोलो', 'होम पेज पर जाओ', या 'डैशबोर्ड दिखाओ'।"
+    )[0]
 
 # -------------------------------------------------------------
 # 3. Base64-Encoded SVG Asset Generators (100% Reliable Render)
@@ -1527,33 +1763,164 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# Top Action Row
-t_col1, t_col2, t_col3 = st.columns([2, 1, 1])
+# Top Action Row — Instant Language Toggle, Theme Toggle, Search, Notifications, Settings & Role Switcher
+pending_kyc_cnt = sum(1 for k in st.session_state.kyc_records if "PENDING" in k["status"])
+open_pickup_cnt = sum(1 for p in st.session_state.pickups if p["status"] == "OPEN")
+notif_total = pending_kyc_cnt + open_pickup_cnt
+
+t_col1, t_col2, t_col3, t_col4, t_col5, t_col6, t_col7 = st.columns([1.2, 1.0, 0.9, 1.0, 0.9, 1.5, 0.9])
 with t_col1:
-    if st.session_state.current_role != "ADMIN":
-        if st.button(tr("Administrator Console", "1-क्लिक एडमिन कंसोल")[0], type="primary", help=tr("1-क्लिक एडमिन कंसोल", "1-Click Administrator Console")[0]):
-            st.session_state.current_role = "ADMIN"
-            st.session_state.user_name = "Deepak Verma"
-            st.session_state.user_email = "admin@scrapsetu.in"
-            st.rerun()
-    else:
-        st.success(tr("You are currently viewing the Platform Administrator Console.", "आप वर्तमान में प्लेटफॉर्म प्रशासक कंसोल देख रहे हैं।")[0])
+    lang_btn_lbl = "Switch to English" if is_hi else "हिंदी में बदलें"
+    if st.button(lang_btn_lbl, key="top_lang_toggle", type="primary", use_container_width=True, help=tr("Switch entire app language instantly", "पूरे ऐप की भाषा तुरंत बदलें")[0]):
+        set_language("en" if is_hi else "hi")
+        st.rerun()
 
 with t_col2:
+    is_dark = (st.session_state.get("theme", "dark") == "dark")
+    theme_btn_lbl = tr("Light Mode", "लाइट मोड")[0] if is_dark else tr("Dark Mode", "डार्क मोड")[0]
+    if st.button(theme_btn_lbl, key="top_theme_toggle", use_container_width=True):
+        set_theme("light" if is_dark else "dark")
+        st.rerun()
+
+with t_col3:
+    if st.button(tr("Search", "खोजें")[0], key="top_search_btn", use_container_width=True):
+        st.session_state.show_search = not st.session_state.show_search
+        st.session_state.show_settings = False
+        st.session_state.show_notifications = False
+        st.rerun()
+
+with t_col4:
+    if st.button(f"{tr('Alerts', 'सूचना')[0]} ({notif_total})", key="top_notif_btn", use_container_width=True):
+        st.session_state.show_notifications = not st.session_state.show_notifications
+        st.session_state.show_search = False
+        st.session_state.show_settings = False
+        st.rerun()
+
+with t_col5:
+    if st.button(tr("Settings", "सेटिंग्स")[0], key="top_settings_btn", use_container_width=True):
+        st.session_state.show_settings = not st.session_state.show_settings
+        st.session_state.show_search = False
+        st.session_state.show_notifications = False
+        st.rerun()
+
+with t_col6:
     switch_to = st.selectbox(
-        tr("Role Switcher:", "भूमिका बदलें:")[0],
+        tr("Role:", "भूमिका:")[0],
         ["ADMIN", "HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER"],
         index=["ADMIN", "HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER"].index(st.session_state.current_role),
+        label_visibility="collapsed",
         help=tr("Switch active dashboard role", "सक्रिय भूमिका डैशबोर्ड बदलें")[0]
     )
     if switch_to != st.session_state.current_role:
         login_as(switch_to)
         st.rerun()
 
-with t_col3:
-    if st.button(tr("Sign Out", "लॉग आउट")[0], use_container_width=True, help=tr("लॉग आउट करें", "Sign Out of Portal")[0]):
+with t_col7:
+    if st.button(tr("Sign Out", "लॉग आउट")[0], key="top_signout_btn", use_container_width=True, help=tr("Sign Out of Portal", "लॉग आउट करें")[0]):
         st.session_state.is_logged_in = False
         st.rerun()
+
+# Show voice command confirmation / clarification banner if present
+if st.session_state.get("voice_last_feedback"):
+    vf_ok, vf_msg = st.session_state.voice_last_feedback
+    if vf_ok:
+        st.success(f"{tr('Voice Action Executed:', 'वॉयस आदेश पूर्ण:')[0]} {vf_msg}")
+    else:
+        st.warning(vf_msg)
+    st.session_state.voice_last_feedback = None
+
+# Live Global Search Drawer
+if st.session_state.get("show_search"):
+    with st.container(border=True):
+        sh_c1, sh_c2 = st.columns([5, 1])
+        with sh_c1:
+            st.markdown(f"#### {tr('Global Platform Search', 'वैश्विक प्लेटफॉर्म खोज')[0]}")
+        with sh_c2:
+            if st.button(tr("Close", "बंद करें")[0], key="close_search_drawer", use_container_width=True):
+                st.session_state.show_search = False
+                st.session_state.search_prefill = ""
+                st.rerun()
+        q_default = st.session_state.get("search_prefill", "")
+        q = st.text_input(
+            tr("Search pickups, pools, mandi rates, recycler offers, or KYC...", "पिकअप, पूल, मंडी दरें, रीसाइक्लर ऑफर या केवाईसी खोजें...")[0],
+            value=q_default,
+            key="global_search_input"
+        ).strip().lower()
+        found_any = False
+
+        matched_cats = [c for c in st.session_state.categories if not q or q in "rate rates mandi भाव रेट" or q in c["name"].lower() or q in c["hindi"].lower()]
+        if matched_cats:
+            found_any = True
+            st.markdown(f"**{tr('Live Benchmark Rates', 'लाइव बेंचमार्क दरें')[0]} ({len(matched_cats)})**")
+            st.dataframe(pd.DataFrame([
+                {"Material": c["hindi"] if is_hi else c["name"], "Rate (₹/kg)": c["rate"]} for c in matched_cats
+            ]), hide_index=True, use_container_width=True)
+
+        matched_pickups = [p for p in st.session_state.pickups if q and (q in p["id"].lower() or q in p["materials"].lower() or q in p["user"].lower() or q in p["area"].lower() or q in p["status"].lower())]
+        if matched_pickups:
+            found_any = True
+            st.markdown(f"**{tr('Pickup Orders', 'पिकअप ऑर्डर्स')[0]} ({len(matched_pickups)})**")
+            st.dataframe(pd.DataFrame([
+                {"ID": p["id"], "Material": p["materials"], "Customer": p["user"], "Status": p["status"], "Est. Value (₹)": p["est_val"]} for p in matched_pickups
+            ]), hide_index=True, use_container_width=True)
+
+        matched_pools = [p for p in st.session_state.pools_data if q and (q in p["id"].lower() or q in p["name"].lower() or q in p["cat"].lower() or q in p["hub"].lower())]
+        if matched_pools:
+            found_any = True
+            st.markdown(f"**{tr('Pooling Consignments', 'पूलिंग ग्रुप')[0]} ({len(matched_pools)})**")
+            st.dataframe(pd.DataFrame([
+                {"Pool ID": p["id"], "Name": p["name"], "Progress": f"{p['pledged']}/{p['target']} kg", "Rate (₹/kg)": p["rate"], "Status": p.get("status", "OPEN")} for p in matched_pools
+            ]), hide_index=True, use_container_width=True)
+
+        matched_offers = [o for o in st.session_state.recycler_offers if q and (q in o["mill"].lower() or q in o["cat"].lower() or q in o["location"].lower())]
+        if matched_offers:
+            found_any = True
+            st.markdown(f"**{tr('Recycler Buying Offers', 'रीसाइक्लर खरीद ऑफर')[0]} ({len(matched_offers)})**")
+            st.dataframe(pd.DataFrame(matched_offers), hide_index=True, use_container_width=True)
+
+        if q and not found_any:
+            st.info(tr(f"No results found for '{q}'. Try searching 'plastic', 'POOL', 'REQ', or 'rate'.", f"'{q}' के लिए कोई परिणाम नहीं मिला। 'plastic', 'POOL', 'REQ' या 'rate' खोजें।")[0])
+
+# Live Notifications Drawer
+if st.session_state.get("show_notifications"):
+    with st.container(border=True):
+        nh_c1, nh_c2 = st.columns([5, 1])
+        with nh_c1:
+            st.markdown(f"#### {tr('Live Notifications & Activity Feed', 'लाइव सूचनाएं व गतिविधि')[0]}")
+        with nh_c2:
+            if st.button(tr("Close", "बंद करें")[0], key="close_notif_drawer", use_container_width=True):
+                st.session_state.show_notifications = False
+                st.rerun()
+        st.info(tr(f"{open_pickup_cnt} open pickup(s) waiting for collector acceptance • {pending_kyc_cnt} KYC dossier(s) pending admin review.", f"{open_pickup_cnt} खुले पिकअप कबाड़ीवाले की प्रतीक्षा में • {pending_kyc_cnt} केवाईसी फाइलें समीक्षा में।")[0])
+        for log in st.session_state.audit_logs[:6]:
+            st.caption(f"**[{log.get('time', '')}] {log.get('action', '')}** — {log.get('details', '')} ({log.get('user', '')})")
+
+# Live Settings Drawer
+if st.session_state.get("show_settings"):
+    with st.container(border=True):
+        st_c1, st_c2 = st.columns([5, 1])
+        with st_c1:
+            st.markdown(f"#### {tr('Application Settings', 'एप्लिकेशन सेटिंग्स')[0]}")
+        with st_c2:
+            if st.button(tr("Close", "बंद करें")[0], key="close_settings_drawer", use_container_width=True):
+                st.session_state.show_settings = False
+                st.rerun()
+        sc1, sc2, sc3 = st.columns(3)
+        with sc1:
+            sel_lang = st.radio(tr("Display Language", "भाषा चुनें")[0], ["English", "हिंदी"], index=1 if is_hi else 0, horizontal=True, key="settings_lang_radio")
+            target_l = "hi" if sel_lang == "हिंदी" else "en"
+            if target_l != st.session_state.lang:
+                set_language(target_l)
+                st.rerun()
+        with sc2:
+            sel_theme = st.radio(tr("Appearance Theme", "थीम चुनें")[0], ["Dark", "Light"], index=0 if st.session_state.get("theme", "dark") == "dark" else 1, horizontal=True, key="settings_theme_radio")
+            target_t = "light" if sel_theme == "Light" else "dark"
+            if target_t != st.session_state.theme:
+                set_theme(target_t)
+                st.rerun()
+        with sc3:
+            new_addr = st.text_input(tr("Default Pickup Address", "डिफ़ॉल्ट पिकअप पता")[0], value=st.session_state.default_address, key="settings_default_addr")
+            st.session_state.default_address = new_addr
 
 st.divider()
 
@@ -1592,12 +1959,14 @@ if current_role == "HOUSEHOLD":
 
         h_col1, h_col2 = st.columns([1, 1], gap="large")
 
+        _live_rates = {c["id"]: float(c["rate"]) for c in st.session_state.categories}
+
         SCRAP_CATEGORIES = [
             {
                 "id": "plastic",
                 "name": tr("Plastics (PET Bottles, HDPE Drums, Rigid Polymers)", "प्लास्टिक (पीईटी बोतलें, कंटेनर, पॉलिमर)"),
                 "short_name": tr("Plastics (PET / HDPE)", "प्लास्टिक")[0],
-                "rate": 32.0,
+                "rate": _live_rates.get("plastic", 32.0),
                 "default_wt": 5.0,
                 "desc": tr("Segregated post-consumer rigid plastic bottles, polymer containers, and packaging.", "पृथक की गई प्लास्टिक की बोतलें और कंटेनर।")
             },
@@ -1605,7 +1974,7 @@ if current_role == "HOUSEHOLD":
                 "id": "metal",
                 "name": tr("Metals (Copper Wires, Aluminium, Brass, Steel)", "धातु (तांबा, एल्युमिनियम, पीतल, लोहा)"),
                 "short_name": tr("Metals & Alloys", "धातु व लोहा")[0],
-                "rate": 185.0,
+                "rate": _live_rates.get("metal", 185.0),
                 "default_wt": 5.0,
                 "desc": tr("Clean segregated ferrous and non-ferrous recyclable metal scrap.", "साफ धातु, तांबा, एल्युमिनियम व लोहा कबाड़।")
             },
@@ -1613,7 +1982,7 @@ if current_role == "HOUSEHOLD":
                 "id": "paper",
                 "name": tr("Paper & Cardboard (Corrugated Boxes, Records, Newspapers)", "कागज़ और गत्ता (कार्टन, रिकॉर्ड्स, अखबार)"),
                 "short_name": tr("Paper & Cardboard", "कागज़ और गत्ता")[0],
-                "rate": 16.5,
+                "rate": _live_rates.get("paper", 16.5),
                 "default_wt": 10.0,
                 "desc": tr("Baled corrugated cartons, packaging boxes, and sorted newsprint.", "गत्ते के डिब्बे, पैकेजिंग कार्टन व पुराने अखबार।")
             },
@@ -1621,7 +1990,7 @@ if current_role == "HOUSEHOLD":
                 "id": "ewaste",
                 "name": tr("E-Waste & Electronics (Server Boards, Wiring, Appliances)", "ई-कचरा व इलेक्ट्रॉनिक्स (सर्वर बोर्ड, उपकरण)"),
                 "short_name": tr("E-Waste & Electronics", "ई-कचरा व इलेक्ट्रॉनिक्स")[0],
-                "rate": 95.0,
+                "rate": _live_rates.get("ewaste", 95.0),
                 "default_wt": 4.0,
                 "desc": tr("Post-consumer printed circuit assemblies, computer hardware, and wiring.", "कंप्यूटर सर्किट बोर्ड, सर्वर पार्ट्स व इलेक्ट्रॉनिक कचरा।")
             },
@@ -1629,7 +1998,7 @@ if current_role == "HOUSEHOLD":
                 "id": "glass",
                 "name": tr("Glass (Bottles & Glassware Containers)", "कांच (बोतलें व कांच के बर्तन)"),
                 "short_name": tr("Glass Containers", "कांच की बोतलें")[0],
-                "rate": 5.5,
+                "rate": _live_rates.get("glass", 5.5),
                 "default_wt": 8.0,
                 "desc": tr("Segregated glass bottles, cullet, and undamaged beverage containers.", "साफ कांच की बोतलें और कंटेनर।")
             },
@@ -1637,7 +2006,7 @@ if current_role == "HOUSEHOLD":
                 "id": "rubber",
                 "name": tr("Rubber & Tyres (Automotive Tyres, Belts)", "रबर व टायर (ऑटोमोबाइल टायर, रबर)"),
                 "short_name": tr("Rubber & Tyres", "रबर व टायर")[0],
-                "rate": 14.0,
+                "rate": _live_rates.get("rubber", 14.0),
                 "default_wt": 12.0,
                 "desc": tr("Used automotive tyres, conveyor belts, and vulcanized rubber scrap.", "ऑटोमोबाइल टायर व औद्योगिक रबर कबाड़।")
             },
@@ -1645,7 +2014,7 @@ if current_role == "HOUSEHOLD":
                 "id": "others",
                 "name": tr("Mixed Recyclables (General Dry Segregated Domestic Scrap)", "मिश्रित सूखा कचरा (सामान्य घरेलू कबाड़)"),
                 "short_name": tr("Mixed Recyclables", "मिश्रित सूखा कचरा")[0],
-                "rate": 18.0,
+                "rate": _live_rates.get("others", 18.0),
                 "default_wt": 6.0,
                 "desc": tr("Mixed clean domestic dry recyclables requiring secondary sorting.", "मिश्रित सूखा पुनर्चक्रण योग्य घरेलू कबाड़।")
             }
@@ -1923,12 +2292,8 @@ if current_role == "HOUSEHOLD":
                     st.image(up_img, caption=cap_txt, use_container_width=True)
                 else:
                     img_data_uri = current_photo_uri if current_photo_uri else get_scrap_svg(mat_key, chosen_sample["name"][0].split("(")[0].strip())
-                    st.markdown(f'<img src="{img_data_uri}" style="width:100%; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.4); margin-bottom:8px; display:block;">', unsafe_allow_html=True)
-                    st.caption(tr(f"Benchmark Reference: {chosen_sample['name'][0].split('(')[0].strip()}", f"मानक संदर्भ: {chosen_sample['name'][0].split('(')[0].strip()}")[0])
-
-                comp_html = html.escape(comp_breakdown).replace("\n", "<br>")
-                obs_html = html.escape(obs_text)
-                wt_reason_html = html.escape(wt_reasoning_text)
+                    st.markdown(render_scrap_img_tag(mat_key, chosen_sample["name"][0], img_data_uri, height_px=220), unsafe_allow_html=True)
+                    st.caption(tr(f"Benchmark Reference Photo: {chosen_sample['name'][0].split('(')[0].strip()}", f"मानक संदर्भ फोटो: {chosen_sample['name'][0].split('(')[0].strip()}")[0])
 
                 if ai_status == "NON_SCRAP":
                     with st.container(border=True):
@@ -2035,7 +2400,7 @@ if current_role == "HOUSEHOLD":
                 tr("Evening (3 PM - 6 PM)", "शाम (3 बजे - 6 बजे)")[0]
             ]
             h_slot = st.selectbox(tr("Preferred Time Window", "सुविधाजनक समय स्लॉट")[0], slot_choices)
-            h_addr = st.text_input(tr("Doorstep Pickup Address", "पिकअप का पता")[0], "South Extension II, Block C, New Delhi")
+            h_addr = st.text_input(tr("Doorstep Pickup Address", "पिकअप का पता")[0], value=st.session_state.get("default_address", "South Extension II, Block C, New Delhi"))
 
             payout_subtext = tr(
                 "Approx estimate only • Final payout calculated after collector weighs scrap on calibrated scale",
@@ -2138,6 +2503,9 @@ elif current_role == "COLLECTOR":
     st.subheader(c_title)
     st.caption(tr("Mobile-first accessible terminal with Customer Scrap Photo Inspection, EcoRoute TSP navigation & Smart Buyer Matching.", "ग्राहक स्क्रैप फोटो जांच, इको-रूट टीएसपी नेविगेशन व स्मार्ट खरीदार मिलान सहित मोबाइल टर्मिनल।")[0])
 
+    completed_c = [p for p in st.session_state.pickups if p["status"] == "COMPLETED"]
+    open_c = [p for p in st.session_state.pickups if p["status"] == "OPEN"]
+    settled_c = sum(p["est_val"] for p in completed_c)
     kc1, kc2, kc3, kc4 = st.columns(4)
     with kc1:
         cur_v_load = st.session_state.get("collector_vehicle_load", 187.5)
@@ -2145,11 +2513,11 @@ elif current_role == "COLLECTOR":
         v_pct = int((cur_v_load / max_v_cap) * 100) if max_v_cap > 0 else 0
         st.markdown(f'<div class="kpi-card"><div class="kpi-val">{cur_v_load:.1f} / {max_v_cap:.0f} kg</div><div class="kpi-lbl">{tr_span(f"Vehicle Payload Used ({v_pct}%)", f"दैनिक वाहन भार ({v_pct}%)")}</div></div>', unsafe_allow_html=True)
     with kc2:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹6,895.00</div><div class="kpi-lbl">{tr_span("Today Collections Settled", "आज का कुल संग्रह निपटान")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹{settled_c:,.2f}</div><div class="kpi-lbl">{tr_span("Today Collections Settled", "आज का कुल संग्रह निपटान")}</div></div>', unsafe_allow_html=True)
     with kc3:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">3 Orders</div><div class="kpi-lbl">{tr_span("Completed Pickups", "पूर्ण किए गए पिकअप")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(completed_c)} / {len(open_c)} {tr("Open", "खुले")[0]}</div><div class="kpi-lbl">{tr_span("Completed / Open Pickups", "पूर्ण / खुले पिकअप")}</div></div>', unsafe_allow_html=True)
     with kc4:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">38% Fuel Saved</div><div class="kpi-lbl">{tr_span("EcoRoute Fuel Savings", "इको-रूट ईंधन बचत")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(st.session_state.pools_data)} {tr("Pools", "पूल")[0]}</div><div class="kpi-lbl">{tr_span("Active Bulk Pools", "सक्रिय बल्क पूल्स")}</div></div>', unsafe_allow_html=True)
 
     ct1_name = tr("Nearby Open Pickups & Photos", "नजदीकी ऑर्डर्स व फोटो जांच")[0]
     ct2_name = tr("1. Smart Buyer Matching", "1. स्मार्ट खरीदार मिलान")[0]
@@ -2274,11 +2642,39 @@ elif current_role == "COLLECTOR":
             base_f = 50 if v_type == "THREE_WHEELER" else (90 if v_type == "MINI_TRUCK" else 20)
             rate_k = 12 if v_type == "THREE_WHEELER" else (18 if v_type == "MINI_TRUCK" else 8)
 
+            # Dynamically adjust rates by selected material and include LIVE Recycler Portal offers
+            mat_key_sm = "plastic"
+            if any(w in sm_mat.lower() for w in ["paper", "कागज़", "गत्ता"]):
+                mat_key_sm = "paper"
+            elif any(w in sm_mat.lower() for w in ["copper", "तांब"]):
+                mat_key_sm = "copper"
+            elif any(w in sm_mat.lower() for w in ["aluminium", "एल्युमिनियम"]):
+                mat_key_sm = "aluminium"
+            rate_mult = {"plastic": 1.0, "paper": 0.5, "copper": 19.5, "aluminium": 5.4}[mat_key_sm]
+
             buyers = [
-                {"name": "EcoTransform Recycling Facility #BLR-04", "dist": 3.8, "rate": 34.0, "min_kg": 50, "cap_kg": 2000, "cpcb": "CPCB/PWM/BLR/092", "loc": "Peenya Ind. Area"},
-                {"name": "Apex CleanPlast Reclaimers Pvt Ltd", "dist": 8.4, "rate": 35.5, "min_kg": 100, "cap_kg": 5000, "cpcb": "CPCB/PWM/DEL/044", "loc": "Okhla Phase 1"},
-                {"name": "National Bulk Recyclers Consortium", "dist": 22.0, "rate": 38.0, "min_kg": 500, "cap_kg": 10000, "cpcb": "CPCB/EPR/2026/012", "loc": "Greater Noida Industrial"},
+                {"name": "EcoTransform Recycling Facility #BLR-04", "dist": 3.8, "rate": round(34.0 * rate_mult, 2), "min_kg": 50, "cap_kg": 2000, "cpcb": "CPCB/PWM/BLR/092", "loc": "Peenya Ind. Area"},
+                {"name": "Apex CleanPlast Reclaimers Pvt Ltd", "dist": 8.4, "rate": round(35.5 * rate_mult, 2), "min_kg": 100, "cap_kg": 5000, "cpcb": "CPCB/PWM/DEL/044", "loc": "Okhla Phase 1"},
+                {"name": "National Bulk Recyclers Consortium", "dist": 22.0, "rate": round(38.0 * rate_mult, 2), "min_kg": 500, "cap_kg": 10000, "cpcb": "CPCB/EPR/2026/012", "loc": "Greater Noida Industrial"},
             ]
+            # Merge live offers published by Recyclers in the Recycler Portal
+            for idx_o, ro in enumerate(st.session_state.recycler_offers):
+                cat_l = str(ro.get("cat", "")).lower()
+                if (
+                    (mat_key_sm == "plastic" and any(w in cat_l for w in ["plastic", "प्लास्टिक", "pet", "hdpe"]))
+                    or (mat_key_sm == "paper" and any(w in cat_l for w in ["paper", "cardboard", "कागज़", "गत्ता"]))
+                    or (mat_key_sm == "copper" and any(w in cat_l for w in ["copper", "तांब"]))
+                    or (mat_key_sm == "aluminium" and any(w in cat_l for w in ["aluminium", "एल्युमिनियम", "metal"]))
+                ):
+                    buyers.append({
+                        "name": f"{ro.get('mill', 'Partner Mill')} (Live Offer)",
+                        "dist": round(5.2 + idx_o * 2.1, 1),
+                        "rate": float(ro.get("rate", 30.0)),
+                        "min_kg": int(ro.get("min_lot", 50)),
+                        "cap_kg": 5000,
+                        "cpcb": "LIVE-PORTAL-OFFER",
+                        "loc": str(ro.get("location", "NCR Cluster")),
+                    })
 
             results = []
             for b in buyers:
@@ -2544,13 +2940,16 @@ elif current_role == "BUSINESS":
     st.subheader(b_title)
     st.caption(tr("Manage industrial packaging scrap, recurring collection contracts, multi-warehouse bays & GST invoices.", "औद्योगिक पैकेजिंग कचरा, आवर्ती संग्रह अनुबंध, मल्टी-वेयरहाउस बे और जीएसटी चालान प्रबंधित करें।")[0])
 
+    biz_pickups = [p for p in st.session_state.pickups if p["role"] == "BUSINESS"]
+    biz_tonnage = 175.0 + sum(p["est_weight"] for p in biz_pickups)
+    biz_value = 6895.0 + sum(p["est_val"] for p in biz_pickups)
     bk1, bk2, bk3, bk4 = st.columns(4)
     with bk1:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">175.0 kg</div><div class="kpi-lbl">{tr_span("Total Commercial Tonnage", "कुल वाणिज्यिक वजन")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{biz_tonnage:.1f} kg</div><div class="kpi-lbl">{tr_span("Total Commercial Tonnage", "कुल वाणिज्यिक वजन")}</div></div>', unsafe_allow_html=True)
     with bk2:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹6,895.00</div><div class="kpi-lbl">{tr_span("GST Invoice Settlements", "जीएसटी चालान निपटान")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹{biz_value:,.2f}</div><div class="kpi-lbl">{tr_span("GST Invoice Settlements", "जीएसटी चालान निपटान")}</div></div>', unsafe_allow_html=True)
     with bk3:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">Weekly</div><div class="kpi-lbl">{tr_span("Recurring Contract", "आवर्ती अनुबंध")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(st.session_state.pools_data)} {tr("Pools", "पूल")[0]}</div><div class="kpi-lbl">{tr_span("Active Bulk Pools", "सक्रिय बल्क पूल्स")}</div></div>', unsafe_allow_html=True)
     with bk4:
         st.markdown(f'<div class="kpi-card"><div class="kpi-val">CPCB CAT-I</div><div class="kpi-lbl">{tr_span("EPR Compliance Status", "ईपीआर अनुपालन स्थिति")}</div></div>', unsafe_allow_html=True)
 
@@ -2653,13 +3052,16 @@ elif current_role == "RECYCLER":
     st.subheader(r_title)
     st.caption(tr("Publish factory buying rates, issue weighbridge intake slips, and manage circular throughput.", "कारखाना खरीद दरें प्रकाशित करें, वेजब्रिज पर्ची जारी करें और पुनर्चक्रण प्रबंधित करें।")[0])
 
+    rec_slips = st.session_state.get("weighbridge_slips", [])
+    rec_kg = 175.0 + sum(s["Net Weight (kg)"] for s in rec_slips)
+    rec_outlay = 6895.0 + sum(s["Settlement (₹)"] for s in rec_slips)
     rk1, rk2, rk3, rk4 = st.columns(4)
     with rk1:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">175.0 kg</div><div class="kpi-lbl">{tr_span("Inbound Throughput", "आवक सामग्री")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{rec_kg:.1f} kg</div><div class="kpi-lbl">{tr_span("Inbound Throughput", "आवक सामग्री")}</div></div>', unsafe_allow_html=True)
     with rk2:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹6,895.00</div><div class="kpi-lbl">{tr_span("Raw Material Outlay", "कच्चे माल का खर्च")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹{rec_outlay:,.2f}</div><div class="kpi-lbl">{tr_span("Raw Material Outlay", "कच्चे माल का खर्च")}</div></div>', unsafe_allow_html=True)
     with rk3:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">3 Rates</div><div class="kpi-lbl">{tr_span("Active Buying Offers", "सक्रिय खरीद दरें")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(st.session_state.recycler_offers)} {tr("Rates", "दरें")[0]}</div><div class="kpi-lbl">{tr_span("Active Buying Offers", "सक्रिय खरीद दरें")}</div></div>', unsafe_allow_html=True)
     with rk4:
         st.markdown(f'<div class="kpi-card"><div class="kpi-val">CPCB Verified</div><div class="kpi-lbl">{tr_span("License DEL/PWM/2024", "लाइसेंस DEL/PWM/2024")}</div></div>', unsafe_allow_html=True)
 
@@ -2707,6 +3109,10 @@ elif current_role == "RECYCLER":
                 st.success(tr(f"Inbound weighbridge slip {slip_id} recorded (₹{slip_total:,.2f}) and linked to collector ledger!", f"वेजब्रिज पर्ची {slip_id} (₹{slip_total:,.2f}) दर्ज हुई और खाता बही से जुड़ी!")[0])
                 st.rerun()
 
+        if st.session_state.get("weighbridge_slips"):
+            st.markdown("##### " + tr("Recorded Weighbridge Slips", "दर्ज वेजब्रिज पर्चियां")[0])
+            st.dataframe(pd.DataFrame(st.session_state["weighbridge_slips"]), hide_index=True, use_container_width=True)
+
 
 # =============================================================
 # 5. DEDICATED ADMINISTRATOR DASHBOARD
@@ -2716,15 +3122,17 @@ elif current_role == "ADMIN":
     st.subheader(a_title)
     st.caption(tr("3-Point KYC inspection queue, AI Biometric Photo Matching, Mandi rate governance & Free Cloud Database Manager.", "3-बिंदु पहचान सत्यापन कतार, एआई बायोमेट्रिक फोटो मिलान, मंडी दर नियमन और क्लाउड डेटाबेस प्रबंधक।")[0])
 
+    total_cashflow = sum(p["est_val"] for p in st.session_state.pickups)
+    pending_kyc_adm = sum(1 for k in st.session_state.kyc_records if "PENDING" in k["status"])
     ak1, ak2, ak3, ak4 = st.columns(4)
     with ak1:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(st.session_state.pickups)} Orders</div><div class="kpi-lbl">{tr_span("Total Requests", "कुल पिकअप अनुरोध")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(st.session_state.pickups)} {tr("Orders", "ऑर्डर")[0]}</div><div class="kpi-lbl">{tr_span("Total Requests", "कुल पिकअप अनुरोध")}</div></div>', unsafe_allow_html=True)
     with ak2:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">100%</div><div class="kpi-lbl">{tr_span("Settlement Rate", "निपटान दर")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{pending_kyc_adm} {tr("Pending", "लंबित")[0]}</div><div class="kpi-lbl">{tr_span("KYC Review Queue", "केवाईसी समीक्षा कतार")}</div></div>', unsafe_allow_html=True)
     with ak3:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹11,670.00</div><div class="kpi-lbl">{tr_span("Total Cashflow Settled", "कुल निपटाया गया नकद प्रवाह")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹{total_cashflow:,.2f}</div><div class="kpi-lbl">{tr_span("Total Pipeline Value", "कुल पाइपलाइन मूल्य")}</div></div>', unsafe_allow_html=True)
     with ak4:
-        st.markdown(f'<div class="kpi-card"><div class="kpi-val">0 Disputes</div><div class="kpi-lbl">{tr_span("Dispute Status: Normal", "विवाद स्थिति: सामान्य")}</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(st.session_state.audit_logs)} {tr("Events", "इवेंट्स")[0]}</div><div class="kpi-lbl">{tr_span("Audit Ledger Records", "ऑडिट लेजर रिकॉर्ड")}</div></div>', unsafe_allow_html=True)
 
     at1_name = tr("Service Provider KYC Queue", "सेवा प्रदाता पहचान सत्यापन कतार")[0]
     at2_name = tr("AI Photo Matching & Biometrics", "एआई फोटो मिलान व बायोमेट्रिक्स")[0]
@@ -3091,62 +3499,135 @@ elif current_role == "ADMIN":
 # =============================================================
 st.divider()
 
-st.markdown(f"""
-<div style="background: linear-gradient(135deg, #072418 0%, #0A1C13 100%); border: 1.5px solid #10B981; border-radius: 1.25rem; padding: 1.4rem; margin-top: 1rem; box-shadow: 0 10px 30px rgba(0,0,0,0.7);">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div>
-            <span style="font-weight:700; color:#34D399; font-size:1.1rem; border:1px solid #10B981; padding:2px 8px; border-radius:6px;">AUDIO</span>
-            <b style="color:#6EE7B7; font-size:1.15rem; margin-left:6px;">{tr("Voice & AI Navigation Command Assistant", "वॉयस व एआई नेविगेशन कमांड सहायक")[0]}</b>
-            <p style="color:#A7F3D0; font-size:0.85rem; margin:4px 0 0 0;">
-                {tr("Speak or choose where to navigate — instantly redirect to any workspace or feature:", "बोलें या चुनें कि आप क्या देखना चाहते हैं — सीधे उस पेज पर नेविगेट करें:")[0]}
-            </p>
+with st.container(border=True):
+    st.markdown(f"#### {tr('Hindi / Hinglish / English Voice & Command Assistant', 'हिंदी / हिंग्लिश / अंग्रेजी वॉयस व कमांड सहायक')[0]}")
+    st.caption(tr(
+        "Speak naturally in Hindi, Hinglish, or English using your browser microphone below (or type / click a command). Commands execute real app actions immediately.",
+        "नीचे माइक्रोफोन बटन से हिंदी, हिंग्लिश या अंग्रेजी में बोलें (या टाइप / त्वरित कमांड चुनें)। आदेश तुरंत वास्तविक ऐप एक्शन चलाएंगे।"
+    )[0])
+
+    # Real Browser Web Speech API Microphone Capture Widget (hi-IN / en-IN)
+    voice_lang_code = "hi-IN" if is_hi else "en-IN"
+    mic_widget_html = f"""
+    <div style="font-family:'Plus Jakarta Sans','Noto Sans Devanagari',sans-serif; background:#091A12; border:1px solid #10B981; border-radius:12px; padding:12px 14px; color:#E2E8F0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <div style="flex:1; min-width:220px;">
+            <div style="font-size:12px; font-weight:700; color:#6EE7B7;">Browser Microphone ({voice_lang_code})</div>
+            <div id="vs-status" style="font-size:12px; color:#A7F3D0; margin-top:2px;">Click 'Start Mic' and speak a command (e.g. "सेटिंग्स खोलो", "भाषा हिंदी कर दो", "डार्क मोड चालू करो").</div>
+            <div id="vs-out" style="font-size:14px; font-weight:700; color:#F4FDF8; margin-top:4px; min-height:20px;"></div>
         </div>
-        <div style="background:rgba(16, 185, 129, 0.2); border:1px solid #10B981; border-radius:999px; padding:4px 12px; font-size:0.8rem; color:#34D399; font-weight:700;">
-            ● {tr("VOICE READY", "वॉयस तैयार")[0]}
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button id="vs-btn" onclick="startVoice()" style="background:#10B981; color:#052e16; border:none; border-radius:8px; padding:8px 14px; font-weight:800; cursor:pointer;">Start Mic</button>
+            <button id="vs-copy" onclick="copyCmd()" style="background:#0F291E; color:#A7F3D0; border:1px solid #10B981; border-radius:8px; padding:8px 12px; font-weight:700; cursor:pointer; display:none;">Copy Text</button>
         </div>
     </div>
-</div>
-""", unsafe_allow_html=True)
+    <script>
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const statusEl = document.getElementById('vs-status');
+        const outEl = document.getElementById('vs-out');
+        const btnEl = document.getElementById('vs-btn');
+        const copyEl = document.getElementById('vs-copy');
+        let lastText = '';
+        let rec = null;
 
-nav_options_map = {
-    tr("Show Open Scrap Pickups & Photos", "खुले स्क्रैप ऑर्डर्स व फोटो जांच देखें")[0]: {"role": "COLLECTOR"},
-    tr("Book Doorstep Pickup with Visual Inspection & Radar", "डोरस्टेप पिकअप व सामग्री निरीक्षण बुक करें")[0]: {"role": "HOUSEHOLD"},
-    tr("Open Smart Buyer Matching & Recycler Offers", "स्मार्ट खरीदार मिलान व रीसाइक्लर ऑफर खोलें")[0]: {"role": "COLLECTOR"},
-    tr("Show Collaborative Scrap Pooling Groups", "सहयोगात्मक स्क्रैप पूलिंग ग्रुप खोलें")[0]: {"role": "COLLECTOR"},
-    tr("View Digital Scrap Passport & Traceability", "डिजिटल स्क्रैप पासपोर्ट व ट्रैसेबिलिटी देखें")[0]: {"role": "COLLECTOR"},
-    tr("Open EcoRoute Route Navigation Planner", "इको-रूट रूट प्लानर खोलें")[0]: {"role": "COLLECTOR"},
-    tr("View 3-Point KYC Identity Credentials", "3-बिंदु पहचान सत्यापन क्रेडेंशियल देखें")[0]: {"role": "COLLECTOR"},
-    tr("Run AI Biometric Photo Matching (Aadhaar/DL vs Live)", "एआई बायोमेट्रिक फोटो मिलान (आधार/डीएल vs लाइव) चलाएं")[0]: {"role": "ADMIN"},
-    tr("Manage Wholesale Benchmark Rates", "थोक बेंचमार्क दरें प्रबंधित करें")[0]: {"role": "ADMIN"},
-    tr("Open EcoShield Anomaly & Anti-Fraud Audit", "इको-शील्ड विसंगति व धोखाधड़ी ऑडिट खोलें")[0]: {"role": "ADMIN"},
-    tr("Manage Free Cloud Database Connectivity", "मुफ्त क्लाउड डेटाबेस कनेक्टिविटी खोलें")[0]: {"role": "ADMIN"},
-    tr("Open Commercial Bulk Generator Dashboard", "वाणिज्यिक अपशिष्ट जनरेटर डैशबोर्ड खोलें")[0]: {"role": "BUSINESS"},
-    tr("Open Recycler Facility Wholesale Rate Portal", "रीसाइक्लिंग कारखाना दर पोर्टल खोलें")[0]: {"role": "RECYCLER"},
-}
+        if (!SR) {{
+            statusEl.textContent = 'Web Speech Recognition is not supported in this browser (use Chrome/Edge or type below).';
+            btnEl.disabled = true;
+            btnEl.style.opacity = '0.5';
+        }}
 
-cmd_col1, cmd_col2, cmd_col3 = st.columns([3, 1, 1])
+        function startVoice() {{
+            if (!SR) return;
+            try {{
+                if (rec) rec.abort();
+                rec = new SR();
+                rec.lang = '{voice_lang_code}';
+                rec.interimResults = true;
+                rec.continuous = false;
+                rec.onstart = () => {{
+                    statusEl.textContent = 'Listening... speak now in Hindi, Hinglish, or English.';
+                    btnEl.textContent = 'Listening...';
+                }};
+                rec.onresult = (e) => {{
+                    let t = '';
+                    for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+                    lastText = t.trim();
+                    outEl.textContent = lastText;
+                    copyEl.style.display = lastText ? 'inline-block' : 'none';
+                }};
+                rec.onerror = (e) => {{
+                    btnEl.textContent = 'Start Mic';
+                    if (e.error === 'not-allowed' || e.error === 'permission-denied') {{
+                        statusEl.textContent = 'Microphone permission denied. Please allow mic access in browser settings or type below.';
+                    }} else {{
+                        statusEl.textContent = 'Could not capture speech (' + e.error + '). Please try again or type below.';
+                    }}
+                }};
+                rec.onend = () => {{
+                    btnEl.textContent = 'Start Mic';
+                    if (lastText) {{
+                        statusEl.textContent = 'Captured! Click Copy Text and paste into the command box below to execute.';
+                        if (window.speechSynthesis) {{
+                            try {{
+                                const u = new SpeechSynthesisUtterance(lastText);
+                                u.lang = '{voice_lang_code}';
+                                window.speechSynthesis.speak(u);
+                            }} catch(_) {{}}
+                        }}
+                    }}
+                }};
+                rec.start();
+            }} catch(err) {{
+                statusEl.textContent = 'Microphone unavailable: ' + err.message;
+                btnEl.textContent = 'Start Mic';
+            }}
+        }}
 
-with cmd_col1:
-    chosen_nav = st.selectbox(
-        tr("What would you like to see or navigate to?", "आप क्या देखना या नेविगेट करना चाहते हैं?")[0],
-        list(nav_options_map.keys()),
-        label_visibility="collapsed"
-    )
+        function copyCmd() {{
+            if (!lastText) return;
+            navigator.clipboard?.writeText(lastText).then(() => {{
+                statusEl.textContent = 'Copied! Paste into the Command Input below and press Execute Command.';
+            }}).catch(() => {{
+                statusEl.textContent = 'Select and copy the text above, then paste it into the Command Input below.';
+            }});
+        }}
+    </script>
+    """
+    components.html(mic_widget_html, height=118)
 
-with cmd_col2:
-    voice_mic_btn = st.button(tr("Simulate Voice Input", "माइक बोलें")[0], use_container_width=True, help=tr("Listen to voice phrase & redirect", "आवाज सुनकर पेज पर जाएं")[0])
+    vc1, vc2 = st.columns([4, 1])
+    with vc1:
+        typed_cmd = st.text_input(
+            tr("Voice / Natural Command Input:", "वॉयस / कमांड इनपुट:")[0],
+            placeholder=tr("Type or paste command (e.g., settings kholo, भाषा हिंदी कर दो, dark mode, search kholo)...", "कमांड बोलकर पेस्ट करें या लिखें (जैसे: सेटिंग्स खोलो, भाषा हिंदी कर दो, सर्च खोलो)...")[0],
+            key="voice_command_input",
+            label_visibility="collapsed"
+        )
+    with vc2:
+        exec_voice_btn = st.button(tr("Execute Command", "आदेश चलाएं")[0], key="exec_voice_cmd_btn", type="primary", use_container_width=True)
 
-with cmd_col3:
-    exec_nav_btn = st.button(tr("Navigate Now", "नेविगेट करें")[0], type="primary", use_container_width=True)
+    if exec_voice_btn:
+        ok, msg = parse_and_execute_voice_command(typed_cmd)
+        st.session_state.voice_last_feedback = (ok, msg)
+        st.rerun()
 
-if voice_mic_btn or exec_nav_btn:
-    target_info = nav_options_map[chosen_nav]
-    target_role = target_info["role"]
-    
-    st.session_state.current_role = target_role
-    st.toast(tr(f"Redirecting to: {chosen_nav}...", f"नेविगेट किया जा रहा है: {chosen_nav}...")[0])
-    time.sleep(0.3)
-    st.rerun()
+    st.caption(tr("Quick Hindi / Hinglish / English Commands (Click to Execute Real Action):", "त्वरित हिंदी / हिंग्लिश कमांड (क्लिक करें और तुरंत चलाएं):")[0])
+    quick_cmds = [
+        ("सेटिंग्स खोलो", "qc_settings"),
+        ("होम पेज पर जाओ", "qc_home"),
+        ("भाषा हिंदी कर दो", "qc_hi"),
+        ("भाषा इंग्लिश कर दो", "qc_en"),
+        ("सर्च खोलो", "qc_search"),
+        ("डार्क मोड चालू करो", "qc_dark"),
+        ("लाइट मोड चालू करो", "qc_light"),
+        ("डैशबोर्ड दिखाओ", "qc_dash"),
+    ]
+    qcols = st.columns(4)
+    for idx_q, (q_label, q_key) in enumerate(quick_cmds):
+        with qcols[idx_q % 4]:
+            if st.button(q_label, key=q_key, use_container_width=True):
+                ok, msg = parse_and_execute_voice_command(q_label)
+                st.session_state.voice_last_feedback = (ok, msg)
+                st.rerun()
 
 # Footer
 st.divider()

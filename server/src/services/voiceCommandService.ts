@@ -23,6 +23,147 @@ export class VoiceCommandService {
   static parseCommand(transcript: string): VoiceActionResult {
     const raw = transcript.toLowerCase().trim();
 
+    // 0. Global App Controls (Language, Theme, Settings, Search, Home, Dashboard)
+    if (
+      raw.includes('भाषा हिंदी') ||
+      raw.includes('हिंदी कर') ||
+      raw.includes('hindi kar') ||
+      raw.includes('hindi karo') ||
+      raw.includes('switch to hindi')
+    ) {
+      return {
+        intent: 'SET_LANGUAGE_HI',
+        commandText: transcript,
+        confidence: 0.97,
+        recognizedAction: 'SET_LANGUAGE',
+        parameters: { language: 'hi' },
+        requiresConfirmation: false,
+        hindiTitle: 'भाषा हिंदी की जा रही है',
+        englishTitle: 'Switching Language to Hindi',
+        hindiConfirmationMessage: 'भाषा तुरंत हिंदी में बदल दी गई है।',
+        englishConfirmationMessage: 'Language switched immediately to Hindi.',
+        suggestedQuickActions: [],
+      };
+    }
+
+    if (
+      raw.includes('भाषा इंग्लिश') ||
+      raw.includes('इंग्लिश कर') ||
+      raw.includes('अंग्रेजी कर') ||
+      raw.includes('english kar') ||
+      raw.includes('english karo') ||
+      raw.includes('switch to english')
+    ) {
+      return {
+        intent: 'SET_LANGUAGE_EN',
+        commandText: transcript,
+        confidence: 0.97,
+        recognizedAction: 'SET_LANGUAGE',
+        parameters: { language: 'en' },
+        requiresConfirmation: false,
+        hindiTitle: 'भाषा इंग्लिश की जा रही है',
+        englishTitle: 'Switching Language to English',
+        hindiConfirmationMessage: 'भाषा तुरंत अंग्रेजी में बदल दी गई है।',
+        englishConfirmationMessage: 'Language switched immediately to English.',
+        suggestedQuickActions: [],
+      };
+    }
+
+    if (raw.includes('सेटिंग') || raw.includes('settings') || raw.includes('setting')) {
+      return {
+        intent: 'OPEN_SETTINGS',
+        commandText: transcript,
+        confidence: 0.95,
+        recognizedAction: 'OPEN_SETTINGS',
+        targetRoute: '/settings',
+        requiresConfirmation: false,
+        hindiTitle: 'सेटिंग्स खोलें',
+        englishTitle: 'Open Settings',
+        hindiConfirmationMessage: 'सेटिंग्स पैनल खोला जा रहा है।',
+        englishConfirmationMessage: 'Opening settings panel.',
+        suggestedQuickActions: [],
+      };
+    }
+
+    if (raw.includes('सर्च') || raw.includes('खोज') || raw.includes('search') || raw.includes('khojo')) {
+      return {
+        intent: 'OPEN_SEARCH',
+        commandText: transcript,
+        confidence: 0.94,
+        recognizedAction: 'OPEN_SEARCH',
+        requiresConfirmation: false,
+        hindiTitle: 'सर्च खोलें',
+        englishTitle: 'Open Search',
+        hindiConfirmationMessage: 'सर्च खोला जा रहा है।',
+        englishConfirmationMessage: 'Opening global search.',
+        suggestedQuickActions: [],
+      };
+    }
+
+    if (raw.includes('डार्क मोड') || raw.includes('dark mode') || raw.includes('andhera mode')) {
+      return {
+        intent: 'ENABLE_DARK_MODE',
+        commandText: transcript,
+        confidence: 0.96,
+        recognizedAction: 'SET_THEME',
+        parameters: { theme: 'dark' },
+        requiresConfirmation: false,
+        hindiTitle: 'डार्क मोड चालू करें',
+        englishTitle: 'Enable Dark Mode',
+        hindiConfirmationMessage: 'डार्क मोड चालू कर दिया गया है।',
+        englishConfirmationMessage: 'Dark mode enabled.',
+        suggestedQuickActions: [],
+      };
+    }
+
+    if (raw.includes('लाइट मोड') || raw.includes('light mode') || raw.includes('ujala mode')) {
+      return {
+        intent: 'ENABLE_LIGHT_MODE',
+        commandText: transcript,
+        confidence: 0.96,
+        recognizedAction: 'SET_THEME',
+        parameters: { theme: 'light' },
+        requiresConfirmation: false,
+        hindiTitle: 'लाइट मोड चालू करें',
+        englishTitle: 'Enable Light Mode',
+        hindiConfirmationMessage: 'लाइट मोड चालू कर दिया गया है।',
+        englishConfirmationMessage: 'Light mode enabled.',
+        suggestedQuickActions: [],
+      };
+    }
+
+    if (raw.includes('होम पेज') || raw.includes('home page') || raw.includes('ghar jao')) {
+      return {
+        intent: 'NAVIGATE_HOME',
+        commandText: transcript,
+        confidence: 0.96,
+        recognizedAction: 'NAVIGATE_HOME',
+        targetRoute: '/',
+        requiresConfirmation: false,
+        hindiTitle: 'होम पेज खोलें',
+        englishTitle: 'Go to Home Page',
+        hindiConfirmationMessage: 'होम पेज पर जाया जा रहा है।',
+        englishConfirmationMessage: 'Navigating to home page.',
+        suggestedQuickActions: [],
+      };
+    }
+
+    if (raw.includes('डैशबोर्ड') || raw.includes('dashboard')) {
+      return {
+        intent: 'SHOW_DASHBOARD',
+        commandText: transcript,
+        confidence: 0.95,
+        recognizedAction: 'SHOW_DASHBOARD',
+        targetRoute: '/collector',
+        requiresConfirmation: false,
+        hindiTitle: 'डैशबोर्ड दिखाएं',
+        englishTitle: 'Show Dashboard',
+        hindiConfirmationMessage: 'आपका डैशबोर्ड दिखाया जा रहा है।',
+        englishConfirmationMessage: 'Showing your dashboard.',
+        suggestedQuickActions: [],
+      };
+    }
+
     // 1. Today's Pickups ("Aaj ke pickup dikhao", "aaj ka kaam", "today pickup")
     if (
       raw.includes('aaj ke pickup') ||
