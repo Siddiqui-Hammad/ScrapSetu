@@ -2663,28 +2663,77 @@ if current_role == "HOUSEHOLD":
                         st.success(tr(f"Receipt #{p['receipt_number']} • Cryptographic SHA-256 Sealed", f"रसीद #{p['receipt_number']} • क्रिप्टोग्राफिक SHA-256 सीलबंद")[0])
 
     with h_tab2:
-        st.markdown("#### " + tr("Digital Waste Passports", "डिजिटल वेस्ट पासपोर्ट")[0])
-        st.caption(tr("Every completed transaction generates an immutable cryptographic SHA-256 seal:", "प्रत्येक पूर्ण लेन-देन पर क्रिप्टोग्राफिक SHA-256 डिजिटल सील जारी होती है:")[0])
-        st.markdown(f"""
-        <div class="receipt-container">
-            <div class="receipt-header">
-                <span style="font-size:1.2rem; font-weight:800; color:#34D399;">SCRAPSETU DIGITAL WASTE PASSPORT</span><br>
-                <span>{tr("Receipt Number", "रसीद संख्या")[0]}: RCP-2026-DEL-0894</span><br>
-                <span>CPCB Traceable • Merkle Block #184920</span>
-            </div>
-            <div class="receipt-row"><span>{tr("Citizen Generator:", "नागरिक अपशिष्ट जनरेटर:")[0]}</span><span>Pooja Verma</span></div>
-            <div class="receipt-row"><span>{tr("Collector Partner:", "कबाड़ीवाला साथी:")[0]}</span><span>Ramu Paswan</span></div>
-            <div class="receipt-row"><span>{tr("Weighing Hardware:", "तौल उपकरण:")[0]}</span><span>TrustWeigh BT Scale (±0.05kg)</span></div>
-            <div class="receipt-row"><span>{tr("Material Category:", "कचरा श्रेणी:")[0]}</span><span>Rigid Plastics (PET / HDPE)</span></div>
-            <div class="receipt-row"><span>{tr("Net Weight:", "शुद्ध वजन:")[0]}</span><span>24.8 kg</span></div>
-            <div class="receipt-row"><span>{tr("Settled Benchmark Rate:", "तयशुदा दर:")[0]}</span><span>₹28.00 / kg</span></div>
-            <div class="receipt-total"><span>{tr("Total UPI Payout:", "कुल यूपीआई भुगतान:")[0]}</span><span>₹694.40 Settled</span></div>
-            <hr style="border-top:1px dashed rgba(16, 185, 129, 0.4); margin:8px 0;">
-            <div style="font-size:0.75rem; word-break:break-all; color:#94A3B8;">
-                SHA-256 Seal: 9e7b28fc083a3d5b0018a1a310bb2447d25e0a9437d8fca02d13bb22283a0058
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown("#### " + tr("Digital Waste Passports & Official Bills", "डिजिटल वेस्ट पासपोर्ट व आधिकारिक बिल")[0])
+        st.caption(tr("Passports and itemized bills appear automatically once a collector picks up, weighs your scrap, and settles the transaction:", "कबाड़ीवाले द्वारा पिकअप, तौल व भुगतान पूरा करने के बाद आपका आधिकारिक बिल व SHA-256 पासपोर्ट यहाँ दिखेगा:")[0])
+
+        if completed_u:
+            for p in reversed(completed_u):
+                r_no = p.get("receipt_number", f"RCP-{p['id']}")
+                r_hash = p.get("receipt_hash", "Pending Seal")
+                col_name = p.get("assigned_collector") or "Verified Collector"
+                g_wt = p.get("gross_weight", p["est_weight"])
+                t_wt = p.get("tare_weight", 0.0)
+                n_wt = p["est_weight"]
+                settled_rate = p.get("agreed_rate", round(p["est_val"] / n_wt, 2) if n_wt > 0 else 0.0)
+                comp_time = p.get("completed_at") or p.get("created_at", "")
+
+                st.markdown(f"""<div class="receipt-container" style="margin-bottom:16px;">
+<div class="receipt-header">
+<span style="font-size:1.2rem; font-weight:800; color:#34D399;">SCRAPSETU DIGITAL WASTE PASSPORT & OFFICIAL BILL</span><br>
+<span>{tr("Receipt Number", "रसीद संख्या")[0]}: {html.escape(str(r_no))} • {html.escape(str(p['id']))}</span><br>
+<span>{tr("Completed At", "पूर्ण समय")[0]}: {html.escape(str(comp_time))}</span>
+</div>
+<div class="receipt-row"><span>{tr("Citizen Generator:", "नागरिक अपशिष्ट जनरेटर:")[0]}</span><span>{html.escape(str(p['user']))}</span></div>
+<div class="receipt-row"><span>{tr("Collector Partner:", "कबाड़ीवाला साथी:")[0]}</span><span>{html.escape(str(col_name))}</span></div>
+<div class="receipt-row"><span>{tr("Pickup Location:", "पिकअप स्थान:")[0]}</span><span>{html.escape(str(p.get('area', 'N/A')))}</span></div>
+<div class="receipt-row"><span>{tr("Material:", "सामग्री:")[0]}</span><span>{html.escape(str(p['materials']))}</span></div>
+<div class="receipt-row"><span>{tr("Gross / Tare Weight:", "सकल / खाली वजन:")[0]}</span><span>{g_wt:.2f} kg / {t_wt:.2f} kg</span></div>
+<div class="receipt-row"><span>{tr("Original Net Weight:", "असली शुद्ध वजन:")[0]}</span><span>{n_wt:.2f} kg</span></div>
+<div class="receipt-row"><span>{tr("Settled Rate:", "तयशुदा दर:")[0]}</span><span>₹{settled_rate:,.2f} / kg</span></div>
+<div class="receipt-total"><span>{tr("Total UPI Payout / Bill:", "कुल यूपीआई भुगतान / बिल:")[0]}</span><span>₹{p['est_val']:,.2f} Settled</span></div>
+<hr style="border-top:1px dashed rgba(16, 185, 129, 0.4); margin:8px 0;">
+<div style="font-size:0.75rem; word-break:break-all; color:#94A3B8;">
+SHA-256 Seal: {html.escape(str(r_hash))}
+</div>
+</div>""", unsafe_allow_html=True)
+
+                bill_txt = (
+                    f"SCRAPSETU DIGITAL WASTE PASSPORT & OFFICIAL BILL\n"
+                    f"=================================================\n"
+                    f"Receipt No.     : {r_no}\n"
+                    f"Order ID        : {p['id']}\n"
+                    f"Completed At    : {comp_time}\n"
+                    f"Citizen         : {p['user']}\n"
+                    f"Collector       : {col_name}\n"
+                    f"Pickup Address  : {p.get('area', 'N/A')}\n"
+                    f"Material        : {p['materials']}\n"
+                    f"Gross Weight    : {g_wt:.2f} kg\n"
+                    f"Tare Weight     : {t_wt:.2f} kg\n"
+                    f"Net Weight      : {n_wt:.2f} kg (collector scale verified)\n"
+                    f"Agreed Rate     : INR {settled_rate:,.2f} / kg\n"
+                    f"Total Paid      : INR {p['est_val']:,.2f} (UPI Settled)\n"
+                    f"SHA-256 Seal    : {r_hash}\n"
+                )
+                st.download_button(
+                    tr(f"Download Bill ({r_no})", f"बिल डाउनलोड करें ({r_no})")[0],
+                    data=bill_txt,
+                    file_name=f"ScrapSetu_Bill_{r_no}.txt",
+                    mime="text/plain",
+                    key=f"dl_bill_{p['id']}_{r_no}",
+                    width="stretch",
+                )
+        else:
+            with st.container(border=True):
+                st.info(tr(
+                    "No Digital Waste Passport or bill yet. Once a collector accepts your request, weighs your scrap on site, and completes the pickup, your official bill and SHA-256 Digital Waste Passport will automatically appear here.",
+                    "अभी कोई डिजिटल वेस्ट पासपोर्ट या बिल उपलब्ध नहीं है। जैसे ही कबाड़ीवाला आपका पिकअप स्वीकार कर कांटे पर तौलकर भुगतान पूरा करेगा, आपका आधिकारिक बिल और SHA-256 पासपोर्ट यहाँ अपने-आप दिखेगा।"
+                )[0])
+                pending_u = [p for p in user_pickups if p["status"] in ("OPEN", "ACCEPTED")]
+                if pending_u:
+                    st.markdown(f"**{tr('Waiting for Collector Pickup:', 'कबाड़ीवाले के पिकअप की प्रतीक्षा में:')[0]}**")
+                    for pp in reversed(pending_u):
+                        status_txt = tr("Pending Collector Acceptance", "कबाड़ीवाले की स्वीकृति प्रतीक्षित")[0] if pp["status"] == "OPEN" else tr(f"Accepted by {pp.get('assigned_collector') or 'Collector'} — Pickup in Progress", f"{pp.get('assigned_collector') or 'कबाड़ीवाले'} द्वारा स्वीकृत — पिकअप जारी")[0]
+                        st.caption(f"- **{pp['id']}** • {pp['materials']} — `{pp['status']}` ({status_txt})")
 
 
 # =============================================================
@@ -2801,26 +2850,49 @@ elif current_role == "COLLECTOR":
                     
                     if st.form_submit_button(tr("Issue Digital Receipt & Complete UPI Payout", "डिजिटल रसीद जारी करें व भुगतान पूरा करें")[0], type="primary", width="stretch"):
                         r_no = f"RCP-2026-DEL-{int(time.time())%100000}"
-                        r_h = generate_receipt_hash(r_no, tgt["user"], st.session_state.user_name, w_tot, w_net, str(datetime.datetime.now()))
+                        now_ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                        r_h = generate_receipt_hash(r_no, tgt["user"], st.session_state.user_name, w_tot, w_net, now_ts)
                         tgt["status"] = "COMPLETED"
+                        tgt["gross_weight"] = float(w_gross)
+                        tgt["tare_weight"] = float(w_tare)
+                        tgt["agreed_rate"] = float(w_rt)
                         tgt["est_weight"] = w_net
                         tgt["est_val"] = w_tot
+                        tgt["assigned_collector"] = st.session_state.user_name
+                        tgt["completed_at"] = now_ts
                         tgt["receipt_number"] = r_no
                         tgt["receipt_hash"] = r_h
                         st.session_state.collector_vehicle_load = min(
                             st.session_state.collector_max_capacity,
                             round(st.session_state.collector_vehicle_load + w_net, 1)
                         )
-                        st.session_state.audit_logs.append({
+                        st.session_state.audit_logs.insert(0, {
                             "action": "COMPLETE_TRANSACTION",
                             "user": st.session_state.user_name,
-                            "details": f"Issued receipt {r_no} for {w_net}kg (₹{w_tot})",
-                            "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                            "details": f"Issued bill {r_no} for {tgt['id']} ({w_net} kg @ ₹{w_rt}/kg = ₹{w_tot:,.2f})",
+                            "time": now_ts
                         })
-                        st.success(tr(f"Receipt #{r_no} issued! SHA-256 seal locked.", f"रसीद #{r_no} जारी हुई! क्रिप्टोग्राफिक सील लॉक हुई।")[0])
+                        st.session_state["col_bill_feedback"] = {
+                            "id": tgt["id"],
+                            "receipt": r_no,
+                            "user": tgt["user"],
+                            "net_wt": w_net,
+                            "rate": w_rt,
+                            "total": w_tot,
+                            "hash": r_h,
+                        }
                         st.rerun()
             else:
                 st.info(tr("No active accepted orders to weigh. Please accept a pickup from the left panel.", "कोई चालू पिकअप नहीं है जिसे तौलना हो। कृपया बायीं ओर से नया पिकअप स्वीकार करें।")[0])
+
+            # Show persistent official bill confirmation on Collector side after pickup completion
+            col_bill = st.session_state.get("col_bill_feedback")
+            if col_bill:
+                st.success(tr(
+                    f"Pickup {col_bill['id']} completed! Official bill {col_bill['receipt']} issued ({col_bill['net_wt']:.2f} kg @ ₹{col_bill['rate']}/kg = ₹{col_bill['total']:,.2f}). Now visible in {col_bill['user']}'s Digital Waste Passports tab.",
+                    f"पिकअप {col_bill['id']} पूर्ण हुआ! आधिकारिक बिल {col_bill['receipt']} ({col_bill['net_wt']:.2f} किग्रा @ ₹{col_bill['rate']}/किग्रा = ₹{col_bill['total']:,.2f}) जारी हुआ। अब यह ग्राहक के डिजिटल वेस्ट पासपोर्ट टैब में दिखेगा।"
+                )[0])
+                st.session_state["col_bill_feedback"] = None
 
     # ---------------- 2. SMART BUYER MATCHING TAB ----------------
     with col_tab_match:
