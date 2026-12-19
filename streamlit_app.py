@@ -348,7 +348,7 @@ Strict Rules:
         return None, str(api_err)
 
 # -------------------------------------------------------------
-# 1. Page Configuration & Custom Luxury Dark SaaS Styling
+# 1. Page Configuration & Persistent UI State
 # -------------------------------------------------------------
 st.set_page_config(
     page_title="ScrapSetu | Circular Intelligence Platform",
@@ -357,570 +357,6 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom High-End SaaS Styling (Obsidian & Emerald Circular Intelligence Design Tokens)
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
-
-    html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
-    }
-
-    /* Overall Dark Canvas */
-    .stApp {
-        background-color: #070D0A !important;
-        color: #F4FDF8 !important;
-    }
-
-    /* Streamlit Top Header Bar - Fix white bar into dark obsidian */
-    header[data-testid="stHeader"], [data-testid="stHeader"] {
-        background-color: #070D0A !important;
-        border-bottom: 1px solid rgba(16, 185, 129, 0.25) !important;
-        color: #F4FDF8 !important;
-    }
-    header[data-testid="stHeader"] * {
-        color: #A7F3D0 !important;
-    }
-    header[data-testid="stHeader"] svg {
-        fill: #A7F3D0 !important;
-    }
-    [data-testid="stToolbar"] {
-        color: #A7F3D0 !important;
-    }
-    [data-testid="stToolbar"] * {
-        color: #A7F3D0 !important;
-    }
-
-    /* Sidebar Styling */
-    [data-testid="stSidebar"] {
-        background-color: #050A07 !important;
-        border-right: 1px solid rgba(16, 185, 129, 0.2) !important;
-    }
-    [data-testid="stSidebar"] * {
-        color: #E2E8F0 !important;
-    }
-    [data-testid="stSidebar"] p, [data-testid="stSidebar"] span, [data-testid="stSidebar"] label {
-        color: #CBD5E1 !important;
-    }
-
-    /* Text & Label Contrast Rules */
-    p, span, div {
-        color: #E2E8F0 !important;
-    }
-    .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4, .stMarkdown h5, .stMarkdown h6 {
-        color: #F4FDF8 !important;
-    }
-    label, .stTextInput label, .stSelectbox label, .stNumberInput label, .stRadio label {
-        color: #E2E8F0 !important;
-        font-weight: 700 !important;
-        font-size: 0.9rem !important;
-    }
-    .stCaption, [data-testid="stCaptionContainer"] p {
-        color: #8B9E94 !important;
-        font-size: 0.82rem !important;
-    }
-
-    /* Top User Navigation Bar */
-    .top-user-bar {
-        background: linear-gradient(135deg, #063826 0%, #08281C 50%, #0B1D15 100%);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        color: white;
-        padding: 1.1rem 1.8rem;
-        border-radius: 1.25rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(16, 185, 129, 0.2);
-    }
-    .user-badge {
-        background: rgba(16, 185, 129, 0.2);
-        padding: 0.35rem 0.85rem;
-        border-radius: 9999px;
-        font-size: 0.75rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #6EE7B7;
-        border: 1px solid rgba(16, 185, 129, 0.4);
-    }
-
-    /* Bilingual Hover Tooltip System */
-    .bilingual-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        background: rgba(16, 185, 129, 0.12);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        padding: 0.35rem 0.85rem;
-        border-radius: 9999px;
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: #A7F3D0;
-        position: relative;
-        cursor: pointer;
-        transition: all 0.25s ease;
-    }
-    .bilingual-badge:hover {
-        background: rgba(16, 185, 129, 0.28);
-        border-color: #10B981;
-        box-shadow: 0 0 15px rgba(16, 185, 129, 0.35);
-    }
-    /* Overflow overrides so tooltips and tabs are never clipped */
-    div[data-testid="column"],
-    div.stMarkdown,
-    div[data-testid="stMarkdownContainer"] {
-        overflow: visible !important;
-    }
-
-    .bilingual-hover-tip {
-        position: relative;
-        display: inline-block;
-        cursor: help;
-    }
-    .bilingual-hover-tip:hover::after {
-        content: attr(data-trans);
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        background: #042618;
-        color: #34D399;
-        padding: 6px 12px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 700;
-        white-space: nowrap;
-        border: 1px solid #10B981;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.9);
-        z-index: 999999;
-        pointer-events: none;
-    }
-
-    /* Luxury KPI Cards */
-    .kpi-card {
-        background: linear-gradient(145deg, #0B1510 0%, #0E1D16 100%) !important;
-        border: 1px solid rgba(16, 185, 129, 0.25) !important;
-        border-radius: 1.25rem !important;
-        padding: 1.25rem !important;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(16, 185, 129, 0.15) !important;
-        margin-bottom: 0.75rem;
-        overflow: visible !important;
-        position: relative;
-        cursor: pointer;
-        transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-    }
-    .kpi-card:hover {
-        transform: translateY(-3px);
-        border-color: rgba(16, 185, 129, 0.6) !important;
-        box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.2) !important;
-    }
-    .kpi-val {
-        font-size: 2rem;
-        font-weight: 800;
-        color: #10B981 !important;
-        line-height: 1.1;
-        font-family: monospace;
-        text-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
-    }
-    .kpi-lbl {
-        font-size: 0.75rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #A1B2A9 !important;
-        margin-top: 0.4rem;
-    }
-
-    /* Streamlit Native Metric Override */
-    div[data-testid="stMetric"] {
-        background: linear-gradient(145deg, #0B1510 0%, #0E1D16 100%) !important;
-        border: 1px solid rgba(16, 185, 129, 0.25) !important;
-        border-radius: 1.25rem !important;
-        padding: 1.2rem !important;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(16, 185, 129, 0.15) !important;
-        transition: all 0.25s ease !important;
-    }
-    div[data-testid="stMetric"]:hover {
-        border-color: rgba(16, 185, 129, 0.6) !important;
-        transform: translateY(-2px) !important;
-        box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.2) !important;
-    }
-    [data-testid="stMetricValue"] {
-        color: #10B981 !important;
-        font-size: 2rem !important;
-        font-weight: 800 !important;
-        font-family: monospace !important;
-        text-shadow: 0 0 15px rgba(16, 185, 129, 0.3) !important;
-    }
-    [data-testid="stMetricValue"] * {
-        color: #10B981 !important;
-    }
-    [data-testid="stMetricLabel"] {
-        color: #A1B2A9 !important;
-        font-size: 0.75rem !important;
-        font-weight: 700 !important;
-        text-transform: uppercase !important;
-        letter-spacing: 0.08em !important;
-    }
-    [data-testid="stMetricLabel"] * {
-        color: #A1B2A9 !important;
-    }
-    [data-testid="stMetricDelta"] {
-        color: #34D399 !important;
-        font-weight: 700 !important;
-    }
-    [data-testid="stMetricDelta"] * {
-        color: #34D399 !important;
-    }
-
-    /* Digital Receipt Box */
-    .receipt-container {
-        background: #0B1510 !important;
-        border: 2px dashed #10B981 !important;
-        border-radius: 1.25rem !important;
-        padding: 1.5rem !important;
-        font-family: monospace;
-        margin-top: 1rem;
-        color: #F4FDF8 !important;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6) !important;
-    }
-    .receipt-header {
-        text-align: center;
-        border-bottom: 2px dashed rgba(16, 185, 129, 0.4);
-        padding-bottom: 0.8rem;
-        margin-bottom: 0.8rem;
-    }
-    .receipt-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.4rem;
-        font-size: 0.88rem;
-        color: #CBD5E1 !important;
-    }
-    .receipt-total {
-        border-top: 2px dashed rgba(16, 185, 129, 0.4);
-        margin-top: 0.8rem;
-        padding-top: 0.8rem;
-        display: flex;
-        justify-content: space-between;
-        font-weight: 800;
-        font-size: 1.15rem;
-        color: #34D399 !important;
-    }
-
-    /* Tabs Styling (Clean Pill Tabs with High Contrast) */
-    .stTabs [data-baseweb="tab-list"] {
-        background-color: #0B1510 !important;
-        border-radius: 0.85rem !important;
-        padding: 0.4rem !important;
-        border: 1px solid rgba(16, 185, 129, 0.25) !important;
-        gap: 0.5rem !important;
-    }
-    .stTabs [data-baseweb="tab"] {
-        color: #CBD5E1 !important;
-        background: transparent !important;
-        border-radius: 0.6rem !important;
-        font-weight: 700 !important;
-        padding: 0.6rem 1.3rem !important;
-        border: 1px solid transparent !important;
-        transition: all 0.2s ease !important;
-    }
-    .stTabs [data-baseweb="tab"] * {
-        color: #CBD5E1 !important;
-    }
-    .stTabs [data-baseweb="tab"]:hover {
-        color: #F4FDF8 !important;
-        background: rgba(16, 185, 129, 0.15) !important;
-        border-color: rgba(16, 185, 129, 0.35) !important;
-    }
-    .stTabs [data-baseweb="tab"]:hover * {
-        color: #F4FDF8 !important;
-    }
-    .stTabs [aria-selected="true"] {
-        background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
-        border: 1px solid #10B981 !important;
-        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35) !important;
-    }
-    .stTabs [aria-selected="true"] * {
-        color: #03170E !important;
-        font-weight: 800 !important;
-    }
-
-    /* Dark Streamlit Form Elements */
-    div[data-baseweb="select"] {
-        background-color: #0E1D16 !important;
-        border-radius: 0.65rem !important;
-    }
-    div[data-baseweb="select"] > div {
-        background-color: #0E1D16 !important;
-        border: 1px solid rgba(16, 185, 129, 0.35) !important;
-        border-radius: 0.65rem !important;
-    }
-    div[data-baseweb="select"] * {
-        color: #F4FDF8 !important;
-        background-color: transparent !important;
-    }
-    div[data-baseweb="popover"] ul {
-        background-color: #0B1510 !important;
-        border: 1px solid rgba(16, 185, 129, 0.35) !important;
-    }
-    div[data-baseweb="popover"] li {
-        background-color: #0B1510 !important;
-        color: #F4FDF8 !important;
-    }
-    div[data-baseweb="popover"] li:hover {
-        background-color: #10B981 !important;
-        color: #03170E !important;
-    }
-    div[data-baseweb="input"] {
-        background-color: #0E1D16 !important;
-        border-radius: 0.65rem !important;
-    }
-    div[data-baseweb="input"] > div {
-        background-color: #0E1D16 !important;
-        border: 1px solid rgba(16, 185, 129, 0.35) !important;
-        border-radius: 0.65rem !important;
-    }
-    div[data-baseweb="input"] input {
-        color: #F4FDF8 !important;
-        background-color: transparent !important;
-    }
-    input, textarea {
-        color: #F4FDF8 !important;
-        background-color: #0E1D16 !important;
-    }
-
-    /* Expanders */
-    div[data-testid="stExpander"] {
-        background-color: #0B1510 !important;
-        border: 1px solid rgba(16, 185, 129, 0.25) !important;
-        border-radius: 0.85rem !important;
-    }
-    div[data-testid="stExpander"] summary {
-        color: #F4FDF8 !important;
-        font-weight: 700 !important;
-    }
-    div[data-testid="stExpander"] summary * {
-        color: #F4FDF8 !important;
-    }
-
-    /* Buttons */
-    .stButton>button {
-        border-radius: 0.75rem !important;
-        font-weight: 700 !important;
-        transition: all 0.2s ease !important;
-    }
-    .stButton>button[kind="primary"] {
-        background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
-        color: #03170E !important;
-        font-weight: 800 !important;
-        border: none !important;
-        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35) !important;
-    }
-    .stButton>button[kind="primary"]:hover {
-        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6) !important;
-        transform: translateY(-1px) !important;
-    }
-    .stButton>button[kind="primary"] * {
-        color: #03170E !important;
-    }
-    .stButton>button[kind="secondary"] {
-        background-color: #0E1D16 !important;
-        color: #E2E8F0 !important;
-        border: 1px solid rgba(16, 185, 129, 0.3) !important;
-    }
-    .stButton>button[kind="secondary"]:hover {
-        border-color: #10B981 !important;
-        background-color: #13271E !important;
-        color: #34D399 !important;
-    }
-
-    /* Sidebar Fast-Track Buttons */
-    [data-testid="stSidebar"] .stButton>button {
-        background: #0B1510 !important;
-        border: 1px solid rgba(16, 185, 129, 0.3) !important;
-        color: #F4FDF8 !important;
-        border-radius: 0.75rem !important;
-        padding: 0.65rem 1rem !important;
-        font-weight: 600 !important;
-        font-size: 0.85rem !important;
-        transition: all 0.2s ease !important;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4) !important;
-    }
-    [data-testid="stSidebar"] .stButton>button:hover {
-        background: linear-gradient(135deg, #0E2419 0%, #123323 100%) !important;
-        border-color: #10B981 !important;
-        color: #34D399 !important;
-        box-shadow: 0 0 15px rgba(16, 185, 129, 0.3) !important;
-        transform: translateX(2px) !important;
-    }
-    [data-testid="stSidebar"] .stButton>button[kind="primary"] {
-        background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
-        color: #03170E !important;
-        border: none !important;
-        font-weight: 800 !important;
-        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4) !important;
-    }
-    [data-testid="stSidebar"] .stButton>button[kind="primary"] * {
-        color: #03170E !important;
-    }
-
-    div[data-testid="stAlert"] {
-        background-color: #081C13 !important;
-        border: 1px solid rgba(16, 185, 129, 0.4) !important;
-        color: #E2E8F0 !important;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-# -------------------------------------------------------------
-# 1.1 Global Hover Translation & Tab Tooltip Injector
-# -------------------------------------------------------------
-components.html("""
-<script>
-const tabTranslations = {
-    "डोरस्टेप पिकअप बुक करें": "Book Doorstep Pickup",
-    "Book Doorstep Pickup": "डोरस्टेप पिकअप बुक करें",
-    "एआई स्क्रैप-विजन वर्गीकरण व वजन इंजन": "AI ScrapVision Classifier & Weight Engine",
-    "AI ScrapVision Classifier & Weight Engine": "एआई स्क्रैप-विजन वर्गीकरण व वजन इंजन",
-    "डिजिटल वेस्ट पासपोर्ट प्रमाण पत्र": "Digital Waste Passports",
-    "Digital Waste Passports": "डिजिटल वेस्ट पासपोर्ट प्रमाण पत्र",
-    "नजदीकी ऑर्डर्स व फोटो जांच": "Nearby Open Jobs & Photos",
-    "Nearby Open Jobs & Photos": "नजदीकी ऑर्डर्स व फोटो जांच",
-    "स्मार्ट खरीदार मिलान": "Smart Buyer Matching",
-    "Smart Buyer Matching": "स्मार्ट खरीदार मिलान",
-    "सहयोगात्मक स्क्रैप पूलिंग": "Collaborative Scrap Pooling",
-    "Collaborative Scrap Pooling": "सहयोगात्मक स्क्रैप पूलिंग",
-    "स्क्रैप पासपोर्ट व ट्रैसेबिलिटी": "Scrap Passport & Traceability",
-    "Scrap Passport & Traceability": "स्क्रैप पासपोर्ट व ट्रैसेबिलिटी",
-    "इको-रूट टीएसपी रूट प्लानर": "EcoRoute TSP Route Planner",
-    "EcoRoute TSP Route Planner": "इको-रूट टीएसपी रूट प्लानर",
-    "3-बिंदु पहचान सत्यापन": "3-Point KYC Identity",
-    "3-Point KYC Identity": "3-बिंदु पहचान सत्यापन",
-    "कुल पुनर्चक्रित कचरा": "Total Recycled Scrap",
-    "Total Recycled Scrap": "कुल पुनर्चक्रित कचरा",
-    "अर्जित नकद / यूपीआई": "Cash / UPI Earned",
-    "Cash / UPI Earned": "अर्जित नकद / यूपीआई",
-    "डोरस्टेप पिकअप संख्या": "Doorstep Pickups",
-    "Doorstep Pickups": "डोरस्टेप पिकअप संख्या",
-    "बचाया गया CO₂ उत्सर्जन": "CO₂ Emissions Prevented",
-    "CO₂ Emissions Prevented": "बचाया गया CO₂ उत्सर्जन",
-    "दैनिक वाहन क्षमता (75%)": "Daily Vehicle Capacity (75%)",
-    "Daily Vehicle Capacity (75%)": "दैनिक वाहन क्षमता (75%)",
-    "आज का कुल संग्रह निपटान": "Today Collections Settled",
-    "Today Collections Settled": "आज का कुल संग्रह निपटान",
-    "पूर्ण किए गए पिकअप": "Completed Pickups",
-    "Completed Pickups": "पूर्ण किए गए पिकअप",
-    "इको-रूट ईंधन बचत": "EcoRoute Fuel Savings",
-    "EcoRoute Fuel Savings": "इको-रूट ईंधन बचत",
-    "मंडी थोक बेंचमार्क दरें": "Mandi Wholesale Benchmark Rates",
-    "Mandi Wholesale Benchmark Rates": "मंडी थोक बेंचमार्क दरें",
-    "एआई बायोमेट्रिक फोटो मिलान": "AI Biometric Photo Matching",
-    "AI Biometric Photo Matching": "एआई बायोमेट्रिक फोटो मिलान",
-    "इको-शील्ड विसंगति ऑडिट": "EcoShield Anomaly Audit",
-    "EcoShield Anomaly Audit": "इको-शील्ड विसंगति ऑडिट",
-    "फ्री क्लाउड डेटाबेस": "Free Cloud Database",
-    "Free Cloud Database": "फ्री क्लाउड डेटाबेस",
-    "वाणिज्यिक अपशिष्ट जनरेटर": "Commercial Waste Generator",
-    "Commercial Waste Generator": "वाणिज्यिक अपशिष्ट जनरेटर",
-    "रीसाइक्लिंग कारखाना दर पोर्टल": "Recycler Facility Rate Portal",
-    "Recycler Facility Rate Portal": "रीसाइक्लिंग कारखाना दर पोर्टल",
-    "लॉग इन": "Sign In",
-    "Sign In": "लॉग इन",
-    "नया खाता बनाएं": "Create Dynamic Account",
-    "Create Dynamic Account": "नया खाता बनाएं"
-};
-
-function runTooltipInjector() {
-    try {
-        const doc = window.parent.document || document;
-        
-        let tip = doc.getElementById("scrapsetu-tooltip");
-        if (!tip) {
-            tip = doc.createElement("div");
-            tip.id = "scrapsetu-tooltip";
-            tip.style.cssText = "position:fixed; display:none; z-index:99999999; background:#042819; color:#34D399; border:1.5px solid #10B981; padding:7px 14px; border-radius:8px; font-size:12px; font-weight:700; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,0.85); font-family:sans-serif; transition:opacity 0.1s ease;";
-            doc.body.appendChild(tip);
-        }
-
-        function scanTabsAndCards() {
-            const tabs = doc.querySelectorAll('button[data-baseweb="tab"]');
-            tabs.forEach(tab => {
-                const text = tab.innerText ? tab.innerText.trim() : '';
-                for (const [key, val] of Object.entries(tabTranslations)) {
-                    if (text.includes(key)) {
-                        tab.setAttribute('title', val);
-                        tab.setAttribute('data-scrapsetu-trans', val);
-                        break;
-                    }
-                }
-            });
-
-            const kpis = doc.querySelectorAll('.kpi-card');
-            kpis.forEach(kpi => {
-                const text = kpi.innerText ? kpi.innerText.trim() : '';
-                for (const [key, val] of Object.entries(tabTranslations)) {
-                    if (text.includes(key)) {
-                        kpi.setAttribute('title', val);
-                        kpi.setAttribute('data-scrapsetu-trans', val);
-                        break;
-                    }
-                }
-            });
-        }
-
-        doc.addEventListener('mouseover', function(e) {
-            const target = e.target.closest('[data-scrapsetu-trans], [data-trans], button[data-baseweb="tab"], .kpi-card');
-            if (target) {
-                let transText = target.getAttribute('data-scrapsetu-trans') || target.getAttribute('data-trans') || target.getAttribute('title');
-                if (!transText) {
-                    const text = target.innerText ? target.innerText.trim() : '';
-                    for (const [key, val] of Object.entries(tabTranslations)) {
-                        if (text.includes(key)) {
-                            transText = val;
-                            break;
-                        }
-                    }
-                }
-                if (transText) {
-                    tip.innerHTML = '<span style="color:#6EE7B7; margin-right:6px; font-weight:700; font-size:10px;">[TRANS]</span>' + transText;
-                    tip.style.display = 'block';
-                    tip.style.left = (e.clientX + 14) + 'px';
-                    tip.style.top = (e.clientY + 14) + 'px';
-                }
-            }
-        }, true);
-
-        doc.addEventListener('mousemove', function(e) {
-            if (tip.style.display === 'block') {
-                tip.style.left = (e.clientX + 14) + 'px';
-                tip.style.top = (e.clientY + 14) + 'px';
-            }
-        }, true);
-
-        doc.addEventListener('mouseout', function(e) {
-            const target = e.target.closest('[data-scrapsetu-trans], [data-trans], button[data-baseweb="tab"], .kpi-card');
-            if (target) {
-                tip.style.display = 'none';
-            }
-        }, true);
-
-        setInterval(scanTabsAndCards, 500);
-        scanTabsAndCards();
-    } catch(e) {
-        console.error("Tooltip injector init error", e);
-    }
-}
-runTooltipInjector();
-</script>
-""", height=0)
-
-
-# -------------------------------------------------------------
-# 2. Strict Bilingual Helper System & Persistent Theme State
-# -------------------------------------------------------------
-# Rule: Visible text shows ONLY preferred language.
-# Alternate language is shown ONLY on hover (tooltip / data-trans).
 try:
     _qp_lang = st.query_params.get("lang", "")
     _qp_theme = st.query_params.get("theme", "")
@@ -970,453 +406,1347 @@ def set_theme(new_theme: str):
         pass
 
 
-# Primary Fintech Forest-Green Light Mode (default matching master design reference)
-if st.session_state.get("theme", "light") == "light":
-    st.markdown("""
+def _build_theme_tokens_css(theme_mode: str) -> str:
+    """Single source of truth for Light & Dark design tokens (zero !important theme fighting)."""
+    if theme_mode == "dark":
+        return """
+        :root {
+            --ss-bg: #0A0F0D;
+            --ss-bg-header: rgba(10, 15, 13, 0.92);
+            --ss-surface: #111916;
+            --ss-surface-2: #15201B;
+            --ss-surface-elev: #18251F;
+            --ss-surface-hover: #1B2923;
+            --ss-border: rgba(255, 255, 255, 0.085);
+            --ss-border-strong: rgba(52, 211, 153, 0.36);
+            --ss-text: #F2F7F4;
+            --ss-text-2: #B7C6BE;
+            --ss-muted: #7F9389;
+            --ss-accent: #10B981;
+            --ss-accent-hover: #34D399;
+            --ss-accent-fg: #052318;
+            --ss-accent-text: #6EE7B7;
+            --ss-accent-soft: rgba(16, 185, 129, 0.12);
+            --ss-accent-border: rgba(16, 185, 129, 0.28);
+            --ss-danger-bg: rgba(239, 68, 68, 0.10);
+            --ss-danger-border: rgba(248, 113, 113, 0.35);
+            --ss-danger-text: #FCA5A5;
+            --ss-warn-bg: rgba(245, 158, 11, 0.10);
+            --ss-warn-border: rgba(251, 191, 36, 0.35);
+            --ss-warn-text: #FDE68A;
+            --ss-info-bg: rgba(56, 189, 248, 0.10);
+            --ss-info-border: rgba(56, 189, 248, 0.35);
+            --ss-info-text: #7DD3FC;
+            --ss-sb-bg: #070C0A;
+            --ss-sb-border: rgba(255, 255, 255, 0.07);
+            --ss-sb-text: #EEF5F1;
+            --ss-sb-muted: #8BA095;
+            --ss-sb-hover: rgba(255, 255, 255, 0.06);
+            --ss-sb-active-bg: rgba(16, 185, 129, 0.16);
+            --ss-sb-active-text: #6EE7B7;
+            --ss-sb-input-bg: #111A16;
+            --ss-sb-input-border: rgba(255, 255, 255, 0.12);
+            --ss-hero-bg: linear-gradient(135deg, #0F1D17 0%, #111916 100%);
+            --ss-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+            --ss-shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.40);
+            --ss-code-bg: rgba(255, 255, 255, 0.08);
+            --ss-code-text: #A7F3D0;
+            --ss-tooltip-bg: #18251F;
+            --ss-tooltip-text: #ECFDF5;
+            --ss-tooltip-border: rgba(52, 211, 153, 0.45);
+            --ss-receipt-bg: #111916;
+            --ss-receipt-border: rgba(52, 211, 153, 0.38);
+            --ss-scheme: dark;
+        }
+        """
+    return """
+        :root {
+            --ss-bg: #F6F8F7;
+            --ss-bg-header: rgba(246, 248, 247, 0.92);
+            --ss-surface: #FFFFFF;
+            --ss-surface-2: #F0F4F2;
+            --ss-surface-elev: #FFFFFF;
+            --ss-surface-hover: #F2F7F4;
+            --ss-border: #E2E9E5;
+            --ss-border-strong: #9EC5B2;
+            --ss-text: #111C17;
+            --ss-text-2: #42544B;
+            --ss-muted: #667870;
+            --ss-accent: #059669;
+            --ss-accent-hover: #047857;
+            --ss-accent-fg: #FFFFFF;
+            --ss-accent-text: #047857;
+            --ss-accent-soft: #ECFDF5;
+            --ss-accent-border: #A7F3D0;
+            --ss-danger-bg: #FEF2F2;
+            --ss-danger-border: #FECACA;
+            --ss-danger-text: #B91C1C;
+            --ss-warn-bg: #FFFBEB;
+            --ss-warn-border: #FDE68A;
+            --ss-warn-text: #92400E;
+            --ss-info-bg: #F0F9FF;
+            --ss-info-border: #BAE6FD;
+            --ss-info-text: #0369A1;
+            --ss-sb-bg: #0C241B;
+            --ss-sb-border: rgba(255, 255, 255, 0.08);
+            --ss-sb-text: #F0F7F3;
+            --ss-sb-muted: #98B6A8;
+            --ss-sb-hover: rgba(255, 255, 255, 0.07);
+            --ss-sb-active-bg: rgba(16, 185, 129, 0.22);
+            --ss-sb-active-text: #A7F3D0;
+            --ss-sb-input-bg: #133126;
+            --ss-sb-input-border: rgba(255, 255, 255, 0.14);
+            --ss-hero-bg: linear-gradient(135deg, #FFFFFF 0%, #EFF8F3 100%);
+            --ss-shadow: 0 1px 2px rgba(17, 28, 23, 0.04), 0 1px 3px rgba(17, 28, 23, 0.03);
+            --ss-shadow-hover: 0 6px 18px rgba(17, 28, 23, 0.07);
+            --ss-code-bg: #EDF2EF;
+            --ss-code-text: #065F46;
+            --ss-tooltip-bg: #0C241B;
+            --ss-tooltip-text: #F0F7F3;
+            --ss-tooltip-border: #059669;
+            --ss-receipt-bg: #FFFFFF;
+            --ss-receipt-border: #B7CEC2;
+            --ss-scheme: light;
+        }
+        """
+
+
+_active_theme = st.session_state.get("theme", "light")
+_tokens_css = _build_theme_tokens_css(_active_theme)
+
+st.markdown(f"""
 <style>
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-        background-color: #F4F7F6 !important;
-        color: #111827 !important;
-    }
-    header[data-testid="stHeader"], [data-testid="stHeader"] {
-        background-color: #FFFFFF !important;
-        border-bottom: 1px solid #E2EAE6 !important;
-        color: #111827 !important;
-    }
-    header[data-testid="stHeader"] * {
-        color: #064E3B !important;
-    }
-    header[data-testid="stHeader"] svg {
-        color: #064E3B !important;
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
+
+    {_tokens_css}
+
+    html, body, [class*="css"] {{
+        font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+        color-scheme: var(--ss-scheme);
+        -webkit-font-smoothing: antialiased;
+    }}
+
+    /* === Core Canvas & Layout === */
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    [data-testid="stAppViewBlockContainer"] {{
+        background-color: var(--ss-bg) !important;
+        color: var(--ss-text) !important;
+    }}
+    [data-testid="stMain"] .block-container {{
+        padding: 1.5rem 2.2rem 2.5rem 2.2rem !important;
+        max-width: 1440px !important;
+    }}
+    [data-testid="stBottom"],
+    [data-testid="stBottom"] > div {{
+        background-color: var(--ss-bg) !important;
+    }}
+
+    /* === Minimal Top Header === */
+    header[data-testid="stHeader"],
+    [data-testid="stHeader"] {{
+        background-color: var(--ss-bg-header) !important;
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--ss-border) !important;
+        height: 3.1rem !important;
+    }}
+    header[data-testid="stHeader"] button,
+    [data-testid="stToolbar"] button,
+    [data-testid="stToolbarActionButton"] button {{
+        color: var(--ss-text-2) !important;
+        background: transparent !important;
+        border: none !important;
+    }}
+    header[data-testid="stHeader"] button:hover,
+    [data-testid="stToolbar"] button:hover {{
+        color: var(--ss-text) !important;
+        background: var(--ss-surface-2) !important;
+    }}
+    header[data-testid="stHeader"] svg,
+    [data-testid="stToolbar"] svg {{
+        color: var(--ss-text-2) !important;
         fill: currentColor !important;
-    }
-    header[data-testid="stHeader"] svg rect {
+    }}
+    header[data-testid="stHeader"] svg rect,
+    [data-testid="stToolbar"] svg rect {{
         fill: transparent !important;
-    }
-    /* Signature Deep Forest-Green Collapsible Sidebar */
-    [data-testid="stSidebar"], section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0B2B1F 0%, #071E15 100%) !important;
-        border-right: 1px solid #164433 !important;
-    }
-    [data-testid="stSidebar"] p,
-    [data-testid="stSidebar"] span,
-    [data-testid="stSidebar"] label,
-    [data-testid="stSidebar"] div,
+    }}
+
+    /* === Signature Deep Forest Collapsible Sidebar === */
+    [data-testid="stSidebar"],
+    section[data-testid="stSidebar"] {{
+        background-color: var(--ss-sb-bg) !important;
+        border-right: 1px solid var(--ss-sb-border) !important;
+    }}
+    [data-testid="stSidebar"] > div:first-child {{
+        background-color: var(--ss-sb-bg) !important;
+        padding-top: 1.25rem !important;
+    }}
     [data-testid="stSidebar"] h1,
     [data-testid="stSidebar"] h2,
     [data-testid="stSidebar"] h3,
-    [data-testid="stSidebar"] h4 {
-        color: #ECFDF5 !important;
-    }
-    [data-testid="stSidebar"] .stCaption,
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-        color: #9CC5B2 !important;
-    }
-    [data-testid="stSidebar"] .stButton button {
-        background: rgba(255, 255, 255, 0.06) !important;
-        color: #ECFDF5 !important;
-        border: 1px solid rgba(16, 185, 129, 0.28) !important;
-    }
-    [data-testid="stSidebar"] .stButton button * {
-        color: #ECFDF5 !important;
-    }
-    [data-testid="stSidebar"] .stButton button:hover {
-        background: rgba(16, 185, 129, 0.22) !important;
-        border-color: #10B981 !important;
-    }
-    [data-testid="stSidebar"] .stButton button[kind="primary"],
-    [data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] {
-        background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
-        color: #042116 !important;
-        border: none !important;
-        font-weight: 800 !important;
-    }
-    [data-testid="stSidebar"] .stButton button[kind="primary"] *,
-    [data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] * {
-        color: #042116 !important;
-    }
-    [data-testid="stSidebar"] [data-baseweb="select"] > div,
-    [data-testid="stSidebar"] [data-baseweb="select"] > div * {
-        background-color: #0F3526 !important;
-        color: #ECFDF5 !important;
-        fill: #ECFDF5 !important;
-        border-color: #1E543E !important;
-    }
-    [data-testid="stSidebar"] hr {
-        border-color: rgba(167, 243, 208, 0.16) !important;
-    }
-    [data-testid="stSidebar"] code {
-        background: rgba(16, 185, 129, 0.24) !important;
-        color: #ECFDF5 !important;
-        border: 1px solid rgba(167, 243, 208, 0.35) !important;
-        border-radius: 6px !important;
-        padding: 1px 6px !important;
-    }
-    /* Crisp Charcoal Typography in Main Content */
-    [data-testid="stMain"] p,
-    [data-testid="stMain"] span,
-    [data-testid="stMain"] div,
-    [data-testid="stMain"] label,
-    [data-testid="stMain"] li {
-        color: #1F2937 !important;
-    }
-    [data-testid="stMain"] .stMarkdown h1,
-    [data-testid="stMain"] .stMarkdown h2,
-    [data-testid="stMain"] .stMarkdown h3,
-    [data-testid="stMain"] .stMarkdown h4,
-    [data-testid="stMain"] .stMarkdown h5,
-    [data-testid="stMain"] .stMarkdown h6 {
-        color: #0B2B1F !important;
-        letter-spacing: -0.02em;
-    }
-    [data-testid="stMain"] .stCaption,
-    [data-testid="stMain"] [data-testid="stCaptionContainer"] p {
-        color: #4B5563 !important;
-    }
-    /* Refined Rounded Cards & Uniform KPI Surfaces */
-    .kpi-card {
-        background: #FFFFFF !important;
-        border: 1px solid #DDE7E2 !important;
-        border-radius: 16px !important;
-        box-shadow: 0 2px 10px rgba(11, 43, 31, 0.05) !important;
-        min-height: 114px !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-    }
-    .kpi-val {
-        color: #059669 !important;
-        font-size: 1.55rem !important;
-        white-space: nowrap !important;
-        line-height: 1.2 !important;
-    }
-    .kpi-lbl {
-        color: #4B5563 !important;
-    }
-    html body [data-testid="stMain"] .top-user-bar {
-        background: linear-gradient(135deg, #0B2B1F 0%, #064E3B 100%) !important;
-        border: 1px solid #059669 !important;
-        border-radius: 16px !important;
-        box-shadow: 0 6px 20px rgba(11, 43, 31, 0.14) !important;
-    }
-    html body [data-testid="stMain"] .top-user-bar *,
-    html body [data-testid="stMain"] .top-user-bar span,
-    html body [data-testid="stMain"] .top-user-bar b,
-    html body [data-testid="stMain"] .top-user-bar div,
-    html body [data-testid="stMain"] .top-user-bar code {
-        color: #ECFDF5 !important;
-    }
-    html body [data-testid="stMain"] .top-user-bar code {
-        background: rgba(255, 255, 255, 0.16) !important;
-    }
-    /* Crisp Light Mode Metric Cards & File Uploader Dropzone */
-    html body [data-testid="stMain"] [data-testid="stMetric"] {
-        background: #FFFFFF !important;
-        border: 1px solid #DDE7E2 !important;
-        border-radius: 14px !important;
-        padding: 12px 14px !important;
-    }
-    html body [data-testid="stMain"] [data-testid="stMetricLabel"] p {
-        color: #4B5563 !important;
-    }
-    html body [data-testid="stMain"] [data-testid="stMetricValue"] div {
-        color: #0B2B1F !important;
-    }
-    html body [data-testid="stMain"] [data-testid="stFileUploaderDropzone"] {
-        background: #F4F7F6 !important;
-        border: 1.5px dashed #10B981 !important;
-        border-radius: 12px !important;
-        color: #0B2B1F !important;
-    }
-    html body [data-testid="stMain"] [data-testid="stFileUploaderDropzone"] * {
-        color: #0B2B1F !important;
-    }
-    html body [data-testid="stMain"] [data-testid="stFileUploaderDropzone"] button {
-        background: #FFFFFF !important;
-        border: 1px solid #059669 !important;
-        color: #064E3B !important;
-    }
-    /* Semantic Light Mode cards (disclaimer, inspection pending, payout) */
-    html body [data-testid="stMain"] .ss-red-note {
-        background: #FEF2F2 !important;
-        border: 1.5px solid #EF4444 !important;
-        color: #B91C1C !important;
-        border-radius: 10px !important;
-        padding: 10px 12px !important;
-        margin: 6px 0 12px 0 !important;
-        font-size: 0.86rem !important;
-        font-weight: 700 !important;
-        text-align: center !important;
-    }
-    html body [data-testid="stMain"] .ss-red-note * {
-        color: #B91C1C !important;
-    }
-    html body [data-testid="stMain"] .ss-info-panel {
-        background: #ECFDF5 !important;
-        border: 1px solid #A7F3D0 !important;
-        border-radius: 12px !important;
-        padding: 16px !important;
-        margin-top: 12px !important;
-    }
-    html body [data-testid="stMain"] .ss-info-panel b {
-        color: #064E3B !important;
-    }
-    html body [data-testid="stMain"] .ss-info-panel p {
-        color: #1F2937 !important;
-    }
-    html body [data-testid="stMain"] .ss-info-sub {
-        background: #FFFFFF !important;
-        border: 1px solid #CDE5DA !important;
-        border-radius: 8px !important;
-        padding: 8px 10px !important;
-        font-size: 0.82rem !important;
-        color: #064E3B !important;
-    }
-    html body [data-testid="stMain"] div[style*="background:#091A12"],
-    html body [data-testid="stMain"] div[style*="background:#0B1510"],
-    html body [data-testid="stMain"] div[style*="background:#062316"],
-    html body [data-testid="stMain"] div[style*="background:#081C14"],
-    html body [data-testid="stMain"] div[style*="background:#0E1D16"] {
-        background: #FFFFFF !important;
-        border-color: #B7D7C7 !important;
-    }
-    html body [data-testid="stMain"] div[style*="background:#091A12"] *,
-    html body [data-testid="stMain"] div[style*="background:#0B1510"] *,
-    html body [data-testid="stMain"] div[style*="background:#062316"] *,
-    html body [data-testid="stMain"] div[style*="background:#081C14"] *,
-    html body [data-testid="stMain"] div[style*="background:#0E1D16"] * {
-        color: #1F2937 !important;
-    }
-    html body [data-testid="stMain"] div[style*="background:#091A12"] b,
-    html body [data-testid="stMain"] div[style*="background:#062316"] b,
-    html body [data-testid="stMain"] div[style*="background:#081C14"] b {
-        color: #064E3B !important;
-    }
-    html body [data-testid="stMain"] div[style*="background:#091A12"] span[style*="color:#F87171"] {
-        color: #B91C1C !important;
-    }
-    html body [data-testid="stMain"] div[style*="background:#091A12"] b[style*="color:#34D399"] {
-        color: #047857 !important;
-    }
-    [data-testid="stMain"] [data-baseweb="input"],
-    [data-testid="stMain"] [data-baseweb="select"] > div,
-    [data-testid="stMain"] textarea {
-        background-color: #FFFFFF !important;
-        color: #111827 !important;
-        border-color: #CBD5D1 !important;
-        border-radius: 10px !important;
-    }
-    [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #FFFFFF !important;
-        border-color: #DDE7E2 !important;
-        border-radius: 16px !important;
-        box-shadow: 0 1px 6px rgba(11, 43, 31, 0.04) !important;
-    }
-    /* Crisp High-Contrast Main Buttons (incl. tooltip-wrapped Sign Out) */
-    html body [data-testid="stMain"] .stButton button,
-    html body [data-testid="stMain"] .stButton button[kind="secondary"],
-    html body [data-testid="stMain"] .stButton button[data-testid="stBaseButton-secondary"],
-    html body [data-testid="stMain"] .stFormSubmitButton button,
-    html body [data-testid="stMain"] .stFormSubmitButton button[kind="secondary"],
-    html body [data-testid="stMain"] .stDownloadButton button {
-        background: #FFFFFF !important;
-        background-color: #FFFFFF !important;
-        color: #064E3B !important;
-        border: 1px solid #B7D7C7 !important;
-        border-radius: 10px !important;
-    }
-    html body [data-testid="stMain"] .stButton button *,
-    html body [data-testid="stMain"] .stFormSubmitButton button *,
-    html body [data-testid="stMain"] .stDownloadButton button * {
-        color: #064E3B !important;
-    }
-    html body [data-testid="stMain"] .stButton button:hover,
-    html body [data-testid="stMain"] .stFormSubmitButton button:hover {
-        background: #ECFDF5 !important;
-        border-color: #059669 !important;
-    }
-    html body [data-testid="stMain"] .stButton button[kind="primary"],
-    html body [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"],
-    html body [data-testid="stMain"] .stFormSubmitButton button[kind="primary"],
-    html body [data-testid="stMain"] .stFormSubmitButton button[data-testid="stBaseButton-primary"] {
-        background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
-        color: #FFFFFF !important;
-        border: 1px solid #047857 !important;
-    }
-    html body [data-testid="stMain"] .stButton button[kind="primary"] *,
-    html body [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"] *,
-    html body [data-testid="stMain"] .stFormSubmitButton button[kind="primary"] *,
-    html body [data-testid="stMain"] .stFormSubmitButton button[data-testid="stBaseButton-primary"] * {
-        color: #FFFFFF !important;
-    }
-    html body [data-testid="stMain"] [data-baseweb="select"] > div,
-    html body [data-testid="stMain"] [data-baseweb="select"] > div * {
-        background-color: #FFFFFF !important;
-        color: #111827 !important;
-        fill: #111827 !important;
-    }
-    html body [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] {
-        background-color: #E6EFEA !important;
-        border: 1px solid #D1DFD8 !important;
-        border-radius: 12px !important;
-    }
-    html body [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] button p {
-        color: #064E3B !important;
-        font-weight: 600 !important;
-    }
-    html body [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] {
-        background-color: #059669 !important;
-        border-radius: 10px !important;
-    }
-    html body [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] p {
-        color: #FFFFFF !important;
-        font-weight: 700 !important;
-    }
-    html body [data-testid="stMain"] [data-testid="stAlert"] {
-        background-color: #ECFDF5 !important;
-        border: 1px solid #6EE7B7 !important;
-        color: #064E3B !important;
-        border-radius: 12px !important;
-    }
-    html body [data-testid="stMain"] [data-testid="stAlert"] p {
-        color: #064E3B !important;
-    }
-    /* Receipt card stays crisp forest-green with bright text */
-    html body [data-testid="stMain"] .receipt-container {
-        background: #0B2B1F !important;
-        border: 1.5px dashed #10B981 !important;
-    }
-    html body [data-testid="stMain"] .receipt-container span,
-    html body [data-testid="stMain"] .receipt-container div {
-        color: #ECFDF5 !important;
-    }
-    /* Preserve red disclaimer text in Light Mode */
-    [data-testid="stMarkdownContainer"] span[style*="color: red"],
-    [data-testid="stMarkdownContainer"] span[style*="rgb(255, 43, 43)"] {
-        color: #DC2626 !important;
-    }
-    /* Landing Page Hero Banner */
-    .ss-hero {
-        background: linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 100%);
-        border: 1px solid #CFE3D8;
-        border-radius: 22px;
-        padding: 2.2rem 2.4rem;
-        box-shadow: 0 12px 32px rgba(11, 43, 31, 0.08);
-        margin-bottom: 1.5rem;
-    }
-    .ss-badge {
-        display: inline-block;
-        background: #D1FAE5;
-        color: #065F46 !important;
-        font-size: 0.78rem;
-        font-weight: 800;
-        padding: 4px 12px;
-        border-radius: 999px;
-        letter-spacing: 0.03em;
-        margin-bottom: 0.75rem;
-    }
-    .ss-stat-strip {
-        background: #0B2B1F;
-        border-radius: 16px;
-        padding: 1.1rem 1.4rem;
-        margin: 1rem 0 1.4rem 0;
-    }
-    .ss-stat-strip * {
-        color: #ECFDF5 !important;
-    }
-</style>
-""", unsafe_allow_html=True)
-else:
-    st.markdown("""
-<style>
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-        background-color: #070D0A !important;
-        color: #F4FDF8 !important;
-    }
-    header[data-testid="stHeader"], [data-testid="stHeader"] {
-        background-color: #070D0A !important;
-        border-bottom: 1px solid rgba(16, 185, 129, 0.25) !important;
-    }
-    header[data-testid="stHeader"] *, header[data-testid="stHeader"] svg {
-        color: #A7F3D0 !important;
-        fill: #A7F3D0 !important;
-    }
-    [data-testid="stSidebar"], section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #081811 0%, #050F0B 100%) !important;
-        border-right: 1px solid rgba(16, 185, 129, 0.2) !important;
-    }
+    [data-testid="stSidebar"] h4,
     [data-testid="stSidebar"] p,
     [data-testid="stSidebar"] span,
     [data-testid="stSidebar"] label,
-    [data-testid="stSidebar"] div,
-    [data-testid="stSidebar"] h2 {
-        color: #ECFDF5 !important;
-    }
-    .kpi-card {
-        min-height: 114px !important;
-        display: flex !important;
-        flex-direction: column !important;
+    [data-testid="stSidebar"] li {{
+        color: var(--ss-sb-text) !important;
+    }}
+    [data-testid="stSidebar"] .stCaption,
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{
+        color: var(--ss-sb-muted) !important;
+        font-size: 0.78rem !important;
+    }}
+    [data-testid="stSidebar"] code {{
+        background: rgba(16, 185, 129, 0.18) !important;
+        color: #A7F3D0 !important;
+        border: 1px solid rgba(16, 185, 129, 0.28) !important;
+        border-radius: 5px !important;
+        padding: 1px 6px !important;
+        font-size: 0.72rem !important;
+        font-weight: 600 !important;
+    }}
+    [data-testid="stSidebar"] hr {{
+        border: 0 !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+        margin: 0.85rem 0 !important;
+    }}
+    [data-testid="stSidebar"] .stButton button,
+    [data-testid="stSidebar"] .stButton button[kind="secondary"],
+    [data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-secondary"] {{
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        border-left: 2px solid transparent !important;
+        color: var(--ss-sb-muted) !important;
+        border-radius: 8px !important;
+        padding: 0.45rem 0.75rem !important;
+        min-height: 2.35rem !important;
+        font-weight: 500 !important;
+        font-size: 0.86rem !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        box-shadow: none !important;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+    }}
+    [data-testid="stSidebar"] .stButton button p {{
+        color: inherit !important;
+        font-weight: inherit !important;
+        font-size: 0.86rem !important;
+    }}
+    [data-testid="stSidebar"] .stButton button:hover {{
+        background: var(--ss-sb-hover) !important;
+        color: var(--ss-sb-text) !important;
+        border-color: transparent !important;
+    }}
+    [data-testid="stSidebar"] .stButton button[kind="primary"],
+    [data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] {{
+        background: var(--ss-sb-active-bg) !important;
+        color: var(--ss-sb-active-text) !important;
+        border: 1px solid rgba(52, 211, 153, 0.18) !important;
+        border-left: 3px solid #10B981 !important;
+        font-weight: 600 !important;
+        box-shadow: none !important;
+    }}
+    [data-testid="stSidebar"] .stButton button[kind="primary"] *,
+    [data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] * {{
+        color: var(--ss-sb-active-text) !important;
+    }}
+    [data-testid="stSidebar"] [data-baseweb="select"] > div {{
+        background-color: var(--ss-sb-input-bg) !important;
+        border: 1px solid var(--ss-sb-input-border) !important;
+        border-radius: 8px !important;
+        color: var(--ss-sb-text) !important;
+    }}
+    [data-testid="stSidebar"] [data-baseweb="select"] * {{
+        color: var(--ss-sb-text) !important;
+        fill: var(--ss-sb-text) !important;
+        background-color: transparent !important;
+    }}
+    /* Subtle utility button styling inside sidebar columns (EN/HI, Dark/Light) */
+    [data-testid="stSidebar"] [data-testid="stHorizontalBlock"] .stButton button {{
         justify-content: center !important;
-    }
-    .kpi-val {
-        font-size: 1.55rem !important;
-        white-space: nowrap !important;
-        line-height: 1.2 !important;
-    }
-    .ss-hero {
-        background: linear-gradient(135deg, #0B2B1F 0%, #071A13 100%);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        border-radius: 22px;
-        padding: 2.2rem 2.4rem;
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
-        margin-bottom: 1.5rem;
-    }
-    .ss-badge {
-        display: inline-block;
-        background: rgba(16, 185, 129, 0.2);
-        color: #6EE7B7 !important;
-        font-size: 0.78rem;
+        text-align: center !important;
+        border: 1px solid var(--ss-sb-input-border) !important;
+        background: var(--ss-sb-input-bg) !important;
+        color: var(--ss-sb-text) !important;
+        padding: 0.4rem 0.5rem !important;
+    }}
+    [data-testid="stSidebar"] [data-testid="stHorizontalBlock"] .stButton button:hover {{
+        border-color: rgba(52, 211, 153, 0.45) !important;
+        color: #A7F3D0 !important;
+    }}
+
+    /* Sidebar Brand Wordmark */
+    .ss-sb-brand {{
+        font-size: 1.25rem;
         font-weight: 800;
-        padding: 4px 12px;
-        border-radius: 999px;
-        border: 1px solid #10B981;
-        margin-bottom: 0.75rem;
-    }
-    .ss-stat-strip {
-        background: #0B1F17;
-        border: 1px solid rgba(16, 185, 129, 0.3);
-        border-radius: 16px;
-        padding: 1.1rem 1.4rem;
-        margin: 1rem 0 1.4rem 0;
-    }
-    .ss-red-note {
-        background: #2A0D0D;
-        border: 1.5px solid #EF4444;
-        color: #FCA5A5;
-        border-radius: 10px;
-        padding: 10px 12px;
-        margin: 6px 0 12px 0;
-        font-size: 0.86rem;
+        letter-spacing: -0.03em;
+        color: var(--ss-sb-text) !important;
+        margin: 0;
+        line-height: 1.2;
+    }}
+    .ss-sb-brand span {{
+        color: #34D399 !important;
+    }}
+    .ss-sb-section {{
+        font-size: 0.68rem;
         font-weight: 700;
-        text-align: center;
-    }
-    .ss-info-panel {
-        background: #062316;
-        border: 1px solid rgba(16, 185, 129, 0.3);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--ss-sb-muted) !important;
+        margin: 0.2rem 0 0.4rem 0.1rem;
+    }}
+
+    /* === Typography === */
+    [data-testid="stMain"] h1,
+    [data-testid="stMain"] h2,
+    [data-testid="stMain"] h3,
+    [data-testid="stMain"] h4,
+    [data-testid="stMain"] h5,
+    [data-testid="stMain"] h6 {{
+        color: var(--ss-text) !important;
+        letter-spacing: -0.02em;
+        font-weight: 700;
+    }}
+    [data-testid="stMain"] h2 {{
+        font-size: 1.55rem !important;
+        margin-bottom: 0.25rem !important;
+    }}
+    [data-testid="stMain"] h3 {{
+        font-size: 1.2rem !important;
+    }}
+    [data-testid="stMain"] p,
+    [data-testid="stMain"] li,
+    [data-testid="stMain"] label,
+    [data-testid="stMain"] span,
+    [data-testid="stMain"] div {{
+        color: var(--ss-text);
+    }}
+    [data-testid="stMain"] [data-testid="stCaptionContainer"] p,
+    [data-testid="stMain"] .stCaption {{
+        color: var(--ss-muted) !important;
+        font-size: 0.83rem !important;
+        line-height: 1.5 !important;
+    }}
+    [data-testid="stMain"] code {{
+        background-color: var(--ss-code-bg) !important;
+        color: var(--ss-code-text) !important;
+        border-radius: 5px !important;
+        padding: 1px 6px !important;
+        font-size: 0.82em !important;
+    }}
+    [data-testid="stMain"] hr {{
+        border: 0 !important;
+        border-top: 1px solid var(--ss-border) !important;
+        margin: 1rem 0 !important;
+    }}
+    [data-testid="stMain"] label,
+    [data-testid="stMain"] .stTextInput label,
+    [data-testid="stMain"] .stSelectbox label,
+    [data-testid="stMain"] .stNumberInput label,
+    [data-testid="stMain"] .stRadio label,
+    [data-testid="stMain"] .stSlider label,
+    [data-testid="stMain"] .stTextArea label,
+    [data-testid="stMain"] .stFileUploader label {{
+        color: var(--ss-text-2) !important;
+        font-weight: 600 !important;
+        font-size: 0.84rem !important;
+    }}
+    [data-testid="stMarkdownContainer"] span[style*="color: red"],
+    [data-testid="stMarkdownContainer"] span[style*="rgb(255, 43, 43)"] {{
+        color: var(--ss-danger-text) !important;
+    }}
+
+    /* === Clean Top Bar (Authenticated Portals) === */
+    .top-user-bar {{
+        background: var(--ss-surface);
+        border: 1px solid var(--ss-border);
         border-radius: 12px;
-        padding: 16px;
-        margin-top: 12px;
-    }
-    .ss-info-sub {
-        background: #091A12;
-        border: 1px solid rgba(16, 185, 129, 0.2);
-        border-radius: 8px;
-        padding: 8px 10px;
+        padding: 0.85rem 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 0.85rem;
+        box-shadow: var(--ss-shadow);
+    }}
+    .top-user-bar-brand {{
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--ss-text);
+    }}
+    .top-user-bar-brand span {{
+        color: var(--ss-accent);
+    }}
+    .top-user-bar-user {{
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--ss-text-2);
+    }}
+    .user-badge {{
+        display: inline-flex;
+        align-items: center;
+        background: var(--ss-accent-soft);
+        color: var(--ss-accent-text) !important;
+        border: 1px solid var(--ss-accent-border);
+        padding: 0.18rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.69rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }}
+    .bilingual-badge {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        background: var(--ss-surface-2);
+        border: 1px solid var(--ss-border);
+        color: var(--ss-text-2) !important;
+        padding: 0.22rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        cursor: help;
+    }}
+    .ss-conn-meta {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.78rem;
+        color: var(--ss-muted) !important;
+    }}
+    .ss-conn-dot {{
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ss-accent);
+        display: inline-block;
+    }}
+
+    /* === Minimalist KPI Cards (Tabular Sans, Hairline Borders, Zero Glow) === */
+    .kpi-card {{
+        background: var(--ss-surface);
+        border: 1px solid var(--ss-border);
+        border-radius: 12px;
+        padding: 1.05rem 1.2rem;
+        min-height: 100px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        margin-bottom: 0.6rem;
+        box-shadow: var(--ss-shadow);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }}
+    .kpi-card:hover {{
+        border-color: var(--ss-border-strong);
+        box-shadow: var(--ss-shadow-hover);
+        transform: translateY(-1px);
+    }}
+    .kpi-val {{
+        font-size: 1.55rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--ss-text) !important;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+        white-space: nowrap;
+    }}
+    .kpi-lbl {{
+        font-size: 0.73rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ss-muted) !important;
+        margin-top: 0.35rem;
+    }}
+
+    /* === Native st.metric Cards === */
+    div[data-testid="stMetric"] {{
+        background: var(--ss-surface) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 12px !important;
+        padding: 0.95rem 1.15rem !important;
+        box-shadow: var(--ss-shadow) !important;
+    }}
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricLabel"] p,
+    [data-testid="stMetricLabel"] * {{
+        color: var(--ss-muted) !important;
+        font-size: 0.74rem !important;
+        font-weight: 600 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+    }}
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricValue"] div,
+    [data-testid="stMetricValue"] * {{
+        color: var(--ss-text) !important;
+        font-size: 1.5rem !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.02em !important;
+        font-variant-numeric: tabular-nums !important;
+    }}
+    [data-testid="stMetricDelta"] * {{
+        font-weight: 600 !important;
+        font-size: 0.78rem !important;
+    }}
+
+    /* === Bordered Containers & Expanders === */
+    [data-testid="stVerticalBlockBorderWrapper"] {{
+        background-color: var(--ss-surface) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 12px !important;
+        box-shadow: var(--ss-shadow) !important;
+    }}
+    div[data-testid="stExpander"] {{
+        background-color: var(--ss-surface) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+    }}
+    div[data-testid="stExpander"] summary {{
+        color: var(--ss-text) !important;
+        font-weight: 600 !important;
+        font-size: 0.88rem !important;
+    }}
+    div[data-testid="stExpander"] summary * {{
+        color: var(--ss-text) !important;
+    }}
+    [data-testid="stForm"] {{
+        background-color: var(--ss-surface) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 12px !important;
+        padding: 1.25rem !important;
+    }}
+
+    /* === Minimalist Underline Tabs (Clean, Calm, Zero Clipping) === */
+    .stTabs [data-baseweb="tab-list"] {{
+        background-color: transparent !important;
+        border: none !important;
+        border-bottom: 1px solid var(--ss-border) !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        gap: 0.25rem !important;
+    }}
+    .stTabs [data-baseweb="tab"] {{
+        background: transparent !important;
+        border: none !important;
+        border-bottom: 2px solid transparent !important;
+        border-radius: 0 !important;
+        padding: 0.65rem 0.95rem !important;
+        color: var(--ss-muted) !important;
+        font-weight: 600 !important;
+        font-size: 0.86rem !important;
+        transition: color 0.15s ease, border-color 0.15s ease !important;
+        margin-bottom: -1px !important;
+    }}
+    .stTabs [data-baseweb="tab"] p,
+    .stTabs [data-baseweb="tab"] * {{
+        color: inherit !important;
+        font-weight: inherit !important;
+    }}
+    .stTabs [data-baseweb="tab"]:hover {{
+        color: var(--ss-text) !important;
+        background: transparent !important;
+        border-bottom-color: var(--ss-border-strong) !important;
+    }}
+    .stTabs [aria-selected="true"] {{
+        color: var(--ss-accent-text) !important;
+        background: transparent !important;
+        border-bottom: 2px solid var(--ss-accent) !important;
+        box-shadow: none !important;
+    }}
+    .stTabs [aria-selected="true"] * {{
+        color: var(--ss-accent-text) !important;
+        font-weight: 700 !important;
+    }}
+    .stTabs [data-baseweb="tab-highlight"] {{
+        display: none !important;
+    }}
+
+    /* === Buttons (Restrained Minimal SaaS Style) === */
+    [data-testid="stMain"] .stButton button,
+    [data-testid="stMain"] .stButton button[kind="secondary"],
+    [data-testid="stMain"] .stButton button[data-testid="stBaseButton-secondary"],
+    [data-testid="stMain"] .stFormSubmitButton button,
+    [data-testid="stMain"] .stDownloadButton button,
+    [data-testid="stMain"] .stLinkButton a {{
+        background: var(--ss-surface) !important;
+        color: var(--ss-text) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        font-size: 0.85rem !important;
+        min-height: 2.35rem !important;
+        box-shadow: none !important;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+    }}
+    [data-testid="stMain"] .stButton button *,
+    [data-testid="stMain"] .stFormSubmitButton button *,
+    [data-testid="stMain"] .stDownloadButton button *,
+    [data-testid="stMain"] .stLinkButton a * {{
+        color: inherit !important;
+    }}
+    [data-testid="stMain"] .stButton button:hover,
+    [data-testid="stMain"] .stFormSubmitButton button:hover,
+    [data-testid="stMain"] .stDownloadButton button:hover,
+    [data-testid="stMain"] .stLinkButton a:hover {{
+        background: var(--ss-surface-hover) !important;
+        border-color: var(--ss-border-strong) !important;
+        color: var(--ss-accent-text) !important;
+    }}
+    [data-testid="stMain"] .stButton button[kind="primary"],
+    [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"],
+    [data-testid="stMain"] .stFormSubmitButton button[kind="primary"],
+    [data-testid="stMain"] .stFormSubmitButton button[data-testid="stBaseButton-primary"],
+    [data-testid="stMain"] .stLinkButton a[kind="primary"] {{
+        background: var(--ss-accent) !important;
+        color: var(--ss-accent-fg) !important;
+        border: 1px solid var(--ss-accent) !important;
+        font-weight: 600 !important;
+        box-shadow: none !important;
+    }}
+    [data-testid="stMain"] .stButton button[kind="primary"] *,
+    [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"] *,
+    [data-testid="stMain"] .stFormSubmitButton button[kind="primary"] *,
+    [data-testid="stMain"] .stFormSubmitButton button[data-testid="stBaseButton-primary"] *,
+    [data-testid="stMain"] .stLinkButton a[kind="primary"] * {{
+        color: var(--ss-accent-fg) !important;
+    }}
+    [data-testid="stMain"] .stButton button[kind="primary"]:hover,
+    [data-testid="stMain"] .stFormSubmitButton button[kind="primary"]:hover,
+    [data-testid="stMain"] .stLinkButton a[kind="primary"]:hover {{
+        background: var(--ss-accent-hover) !important;
+        border-color: var(--ss-accent-hover) !important;
+    }}
+
+    /* === Inputs, Selects, Textareas & Portaled Dropdown Popovers === */
+    [data-testid="stMain"] [data-baseweb="select"] > div,
+    [data-testid="stMain"] [data-baseweb="input"] > div,
+    [data-testid="stMain"] [data-baseweb="base-input"],
+    [data-testid="stMain"] textarea {{
+        background-color: var(--ss-surface) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 8px !important;
+        color: var(--ss-text) !important;
+    }}
+    [data-testid="stMain"] [data-baseweb="select"] > div:hover,
+    [data-testid="stMain"] [data-baseweb="input"] > div:focus-within,
+    [data-testid="stMain"] textarea:focus {{
+        border-color: var(--ss-accent) !important;
+    }}
+    [data-testid="stMain"] [data-baseweb="select"] *,
+    [data-testid="stMain"] [data-baseweb="input"] input,
+    [data-testid="stMain"] input,
+    [data-testid="stMain"] textarea {{
+        color: var(--ss-text) !important;
+        fill: var(--ss-text-2) !important;
+    }}
+    [data-testid="stMain"] input::placeholder,
+    [data-testid="stMain"] textarea::placeholder {{
+        color: var(--ss-muted) !important;
+    }}
+    [data-testid="stMain"] [data-baseweb="input"] input,
+    [data-testid="stMain"] [data-baseweb="select"] input {{
+        background-color: transparent !important;
+    }}
+    /* Portaled Dropdowns / Menus / Tooltips (matches active theme in BOTH sidebar & main!) */
+    div[data-baseweb="popover"],
+    div[data-baseweb="popover"] > div,
+    div[data-baseweb="menu"],
+    ul[role="listbox"],
+    [data-testid="stMainMenuPopover"],
+    [data-testid="stMainMenuPopover"] > div {{
+        background-color: var(--ss-surface-elev) !important;
+        color: var(--ss-text) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 10px !important;
+        box-shadow: var(--ss-shadow-hover) !important;
+    }}
+    div[data-baseweb="popover"] ul,
+    div[data-baseweb="popover"] li,
+    ul[role="listbox"] li,
+    div[role="option"] {{
+        background-color: transparent !important;
+        color: var(--ss-text) !important;
+    }}
+    div[data-baseweb="popover"] li:hover,
+    ul[role="listbox"] li:hover,
+    div[role="option"]:hover,
+    div[role="option"][aria-selected="true"] {{
+        background-color: var(--ss-accent-soft) !important;
+        color: var(--ss-accent-text) !important;
+    }}
+    div[data-baseweb="popover"] li *,
+    div[role="option"] * {{
+        color: inherit !important;
+    }}
+
+    /* === File Uploader / Camera / Audio === */
+    [data-testid="stFileUploaderDropzone"] {{
+        background: var(--ss-surface-2) !important;
+        border: 1px dashed var(--ss-border-strong) !important;
+        border-radius: 10px !important;
+        color: var(--ss-text) !important;
+    }}
+    [data-testid="stFileUploaderDropzone"] * {{
+        color: var(--ss-text-2) !important;
+    }}
+    [data-testid="stFileUploaderDropzone"] button {{
+        background: var(--ss-surface) !important;
+        border: 1px solid var(--ss-border) !important;
+        color: var(--ss-text) !important;
+        border-radius: 7px !important;
+    }}
+    [data-testid="stFileUploaderFile"] {{
+        background: var(--ss-surface-2) !important;
+        border-radius: 8px !important;
+    }}
+    [data-testid="stCameraInput"] > div,
+    [data-testid="stAudioInput"] > div {{
+        background: var(--ss-surface-2) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 10px !important;
+        color: var(--ss-text) !important;
+    }}
+    [data-testid="stAudioInput"] button {{
+        background: var(--ss-surface) !important;
+        color: var(--ss-text) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 8px !important;
+    }}
+    [data-testid="stAudioInput"] button:hover {{
+        background: var(--ss-surface-hover) !important;
+        border-color: var(--ss-accent) !important;
+    }}
+    [data-testid="stAudioInput"] svg {{
+        color: var(--ss-accent-text) !important;
+        fill: var(--ss-accent-text) !important;
+    }}
+    [data-testid="stAudioInput"] span,
+    [data-testid="stAudioInput"] div,
+    [data-testid="stAudioInput"] time {{
+        color: var(--ss-text-2) !important;
+        background-color: transparent !important;
+    }}
+
+    /* === Distinct Minimalist Alerts (Success / Info / Warning / Error) === */
+    [data-testid="stAlert"] {{
+        background-color: var(--ss-surface-2) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 10px !important;
+        color: var(--ss-text) !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) {{
+        background-color: var(--ss-accent-soft) !important;
+        border-color: var(--ss-accent-border) !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {{
+        background-color: var(--ss-warn-bg) !important;
+        border-color: var(--ss-warn-border) !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {{
+        background-color: var(--ss-danger-bg) !important;
+        border-color: var(--ss-danger-border) !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {{
+        background-color: var(--ss-info-bg) !important;
+        border-color: var(--ss-info-border) !important;
+    }}
+    [data-testid="stAlert"] p {{
+        color: var(--ss-text) !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) p {{
+        color: var(--ss-warn-text) !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentError"]) p {{
+        color: var(--ss-danger-text) !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) p {{
+        color: var(--ss-info-text) !important;
+    }}
+    [data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) p {{
+        color: var(--ss-accent-text) !important;
+    }}
+
+    /* === Minimalist Theme-Synced HTML Tables (Replaces White Canvas in Dark Mode) === */
+    .ss-table-wrap {{
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--ss-border);
+        border-radius: 10px;
+        background: var(--ss-surface);
+        box-shadow: var(--ss-shadow);
+        margin-bottom: 0.75rem;
+    }}
+    .ss-table {{
+        width: 100%;
+        border-collapse: collapse;
         font-size: 0.82rem;
-        color: #A7F3D0;
-    }
+        line-height: 1.45;
+        font-variant-numeric: tabular-nums;
+    }}
+    .ss-table thead th {{
+        text-align: left;
+        padding: 0.68rem 0.85rem;
+        background: var(--ss-surface-2);
+        color: var(--ss-muted) !important;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.055em;
+        border-bottom: 1px solid var(--ss-border);
+        white-space: nowrap;
+    }}
+    .ss-table tbody td {{
+        padding: 0.68rem 0.85rem;
+        color: var(--ss-text-2) !important;
+        border-bottom: 1px solid var(--ss-border);
+        vertical-align: top;
+    }}
+    .ss-table tbody tr:last-child td {{
+        border-bottom: none;
+    }}
+    .ss-table tbody tr:hover td {{
+        background: var(--ss-surface-hover);
+        color: var(--ss-text) !important;
+    }}
+    .ss-table-empty {{
+        padding: 1.1rem;
+        text-align: center;
+        color: var(--ss-muted) !important;
+        font-size: 0.84rem;
+    }}
+
+    /* === Uniform Equal-Height Module Grid === */
+    .ss-module-grid {{
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.9rem;
+        margin-top: 0.5rem;
+        margin-bottom: 0.75rem;
+    }}
+    .ss-module-card {{
+        background: var(--ss-surface);
+        border: 1px solid var(--ss-border);
+        border-radius: 12px;
+        padding: 1.1rem 1.2rem;
+        min-height: 112px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 0.35rem;
+        box-shadow: var(--ss-shadow);
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }}
+    .ss-module-card:hover {{
+        border-color: var(--ss-border-strong);
+        box-shadow: var(--ss-shadow-hover);
+        transform: translateY(-1px);
+    }}
+    .ss-module-title {{
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--ss-text) !important;
+        letter-spacing: -0.01em;
+    }}
+    .ss-module-desc {{
+        font-size: 0.81rem;
+        line-height: 1.5;
+        color: var(--ss-muted) !important;
+    }}
+    @media (max-width: 900px) {{
+        .ss-module-grid {{
+            grid-template-columns: 1fr;
+        }}
+    }}
+
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"] {{
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 10px !important;
+        overflow: hidden !important;
+    }}
+    [data-testid="stProgress"] > div > div > div {{
+        background-color: var(--ss-accent) !important;
+    }}
+
+    /* === Semantic Theme-Aware Component Classes === */
+    .ss-hero {{
+        background: var(--ss-hero-bg);
+        border: 1px solid var(--ss-border);
+        border-radius: 16px;
+        padding: 2.2rem 2.3rem;
+        box-shadow: var(--ss-shadow);
+        margin-bottom: 1.25rem;
+    }}
+    .ss-hero h1 {{
+        font-size: 2.35rem !important;
+        font-weight: 800 !important;
+        line-height: 1.14 !important;
+        letter-spacing: -0.03em !important;
+        color: var(--ss-text) !important;
+        margin: 0 0 0.75rem 0 !important;
+    }}
+    .ss-hero p {{
+        font-size: 0.96rem;
+        line-height: 1.6;
+        color: var(--ss-text-2) !important;
+        margin: 0;
+    }}
+    .ss-hero-img {{
+        width: 100%;
+        height: 304px;
+        object-fit: cover;
+        object-position: center;
+        border-radius: 16px;
+        border: 1px solid var(--ss-border);
+        box-shadow: var(--ss-shadow);
+        display: block;
+    }}
+    .ss-badge {{
+        display: inline-block;
+        background: var(--ss-accent-soft);
+        color: var(--ss-accent-text) !important;
+        border: 1px solid var(--ss-accent-border);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 0.85rem;
+    }}
+    .ss-red-note {{
+        background: var(--ss-danger-bg);
+        border: 1px solid var(--ss-danger-border);
+        color: var(--ss-danger-text) !important;
+        border-radius: 8px;
+        padding: 9px 12px;
+        margin: 8px 0 12px 0;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-align: center;
+    }}
+    .ss-red-note * {{ color: var(--ss-danger-text) !important; }}
+    .ss-warn-box {{
+        background: var(--ss-warn-bg);
+        border: 1px solid var(--ss-warn-border);
+        color: var(--ss-warn-text) !important;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 0.8rem;
+        margin-top: 10px;
+    }}
+    .ss-warn-box * {{ color: var(--ss-warn-text) !important; }}
+    .ss-info-panel {{
+        background: var(--ss-surface-2);
+        border: 1px solid var(--ss-border);
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-top: 10px;
+        margin-bottom: 10px;
+    }}
+    .ss-info-panel b {{ color: var(--ss-text) !important; }}
+    .ss-info-panel p {{ color: var(--ss-text-2) !important; }}
+    .ss-info-sub {{
+        background: var(--ss-surface);
+        border: 1px solid var(--ss-border);
+        border-radius: 8px;
+        padding: 9px 11px;
+        font-size: 0.82rem;
+        color: var(--ss-text-2) !important;
+    }}
+    .ss-awaiting-box {{
+        background: var(--ss-surface-2);
+        border: 1px dashed var(--ss-border-strong);
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 12px;
+    }}
+    .ss-awaiting-title {{
+        color: var(--ss-text) !important;
+        font-weight: 700;
+        font-size: 0.92rem;
+        margin-bottom: 4px;
+    }}
+    .ss-awaiting-sub {{
+        color: var(--ss-muted) !important;
+        font-size: 0.82rem;
+        line-height: 1.5;
+    }}
+    .ss-payout-card {{
+        background: var(--ss-accent-soft);
+        border: 1px solid var(--ss-accent-border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin: 12px 0;
+        text-align: center;
+    }}
+    .ss-payout-label {{
+        color: var(--ss-text-2) !important;
+        font-size: 0.82rem;
+        font-weight: 500;
+    }}
+    .ss-payout-value {{
+        color: var(--ss-accent-text) !important;
+        font-size: 1.85rem;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        font-variant-numeric: tabular-nums;
+        display: block;
+        margin: 2px 0;
+    }}
+    .ss-payout-sub {{
+        color: var(--ss-muted) !important;
+        font-size: 0.78rem;
+    }}
+    .ss-payout-warn {{
+        color: var(--ss-danger-text) !important;
+        font-size: 0.76rem;
+        font-weight: 600;
+        display: block;
+        margin-top: 4px;
+    }}
+    .ss-pill {{
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+    }}
+    .ss-pill-emerald {{
+        background: var(--ss-accent-soft);
+        color: var(--ss-accent-text) !important;
+        border: 1px solid var(--ss-accent-border);
+    }}
+    .ss-pill-sky {{
+        background: var(--ss-info-bg);
+        color: var(--ss-info-text) !important;
+        border: 1px solid var(--ss-info-border);
+    }}
+    .ss-pill-amber {{
+        background: var(--ss-warn-bg);
+        color: var(--ss-warn-text) !important;
+        border: 1px solid var(--ss-warn-border);
+    }}
+    .ss-surface-card {{
+        background: var(--ss-surface);
+        border: 1px solid var(--ss-border);
+        border-radius: 12px;
+        padding: 16px 18px;
+        margin-bottom: 14px;
+        box-shadow: var(--ss-shadow);
+    }}
+    .ss-surface-card-featured {{
+        background: var(--ss-surface);
+        border: 1px solid var(--ss-accent-border);
+        border-left: 3px solid var(--ss-accent);
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin-bottom: 14px;
+        box-shadow: var(--ss-shadow);
+    }}
+    .ss-match-grid {{
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        background: var(--ss-surface-2);
+        border: 1px solid var(--ss-border);
+        padding: 12px;
+        border-radius: 10px;
+        margin-top: 10px;
+    }}
+    .ss-match-lbl {{ font-size: 0.72rem; color: var(--ss-muted) !important; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }}
+    .ss-match-val {{ font-size: 1.05rem; font-weight: 700; color: var(--ss-text) !important; font-variant-numeric: tabular-nums; }}
+    .ss-match-val-accent {{ font-size: 1.15rem; font-weight: 800; color: var(--ss-accent-text) !important; font-variant-numeric: tabular-nums; }}
+    .ss-match-val-danger {{ font-size: 1.05rem; font-weight: 700; color: var(--ss-danger-text) !important; font-variant-numeric: tabular-nums; }}
+    .ss-match-note {{ font-size: 0.72rem; color: var(--ss-muted) !important; }}
+    .ss-doc-card {{
+        background: var(--ss-surface);
+        border: 1px solid var(--ss-border);
+        border-radius: 12px;
+        padding: 14px;
+        text-align: center;
+        box-shadow: var(--ss-shadow);
+    }}
+    .ss-doc-num {{
+        background: var(--ss-surface-2);
+        border: 1px solid var(--ss-border);
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--ss-text) !important;
+        margin: 6px 0;
+    }}
+    .ss-doc-status {{
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--ss-accent-text) !important;
+        margin-top: 6px;
+    }}
+    .ss-passport-grid {{
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 10px;
+        font-size: 0.82rem;
+        color: var(--ss-text-2) !important;
+    }}
+    .ss-text-accent {{ color: var(--ss-accent-text) !important; }}
+    .ss-text-warn {{ color: var(--ss-warn-text) !important; }}
+    .ss-text-danger {{ color: var(--ss-danger-text) !important; }}
+    .ss-text-muted {{ color: var(--ss-muted) !important; }}
+    .ss-card-img {{
+        width: 100%;
+        max-height: 320px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid var(--ss-border);
+        margin-bottom: 10px;
+        display: block;
+    }}
+    .ss-doc-img {{
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--ss-border);
+        display: block;
+    }}
+    .ss-doc-img-ok {{
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--ss-accent-border);
+        display: block;
+    }}
+    .ss-doc-img-err {{
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--ss-danger-border);
+        display: block;
+    }}
+    .ss-thumb-img {{
+        width: 100%;
+        height: 110px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid var(--ss-border);
+        display: block;
+    }}
+    .ss-footer {{
+        text-align: center;
+        color: var(--ss-muted) !important;
+        font-size: 0.8rem;
+        padding: 0.5rem 0 1.25rem 0;
+    }}
+    .ss-brand-nav {{
+        font-size: 1.25rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--ss-text) !important;
+        line-height: 2.35rem;
+    }}
+    .ss-brand-nav span {{
+        color: var(--ss-accent) !important;
+    }}
+
+    /* === Digital Receipt / Waste Passport Card === */
+    .receipt-container {{
+        background: var(--ss-receipt-bg);
+        border: 1px dashed var(--ss-receipt-border);
+        border-radius: 12px;
+        padding: 1.35rem 1.5rem;
+        margin-top: 0.75rem;
+        margin-bottom: 1rem;
+        color: var(--ss-text) !important;
+        box-shadow: var(--ss-shadow);
+    }}
+    .receipt-header {{
+        text-align: center;
+        border-bottom: 1px dashed var(--ss-receipt-border);
+        padding-bottom: 0.75rem;
+        margin-bottom: 0.8rem;
+        font-size: 0.8rem;
+        color: var(--ss-muted) !important;
+    }}
+    .receipt-title {{
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: var(--ss-accent-text) !important;
+    }}
+    .receipt-row {{
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.4rem;
+        font-size: 0.85rem;
+        color: var(--ss-text-2) !important;
+    }}
+    .receipt-total {{
+        border-top: 1px dashed var(--ss-receipt-border);
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        display: flex;
+        justify-content: space-between;
+        font-weight: 700;
+        font-size: 1.05rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--ss-accent-text) !important;
+    }}
+    .receipt-hash {{
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        word-break: break-all;
+        color: var(--ss-muted) !important;
+        margin-top: 0.65rem;
+        padding-top: 0.55rem;
+        border-top: 1px solid var(--ss-border);
+    }}
+
+    /* === Overflow & Bilingual Tooltip === */
+    div[data-testid="column"],
+    div.stMarkdown,
+    div[data-testid="stMarkdownContainer"] {{
+        overflow: visible !important;
+    }}
+    .bilingual-hover-tip {{
+        position: relative;
+        display: inline-block;
+        cursor: help;
+    }}
+    .bilingual-hover-tip:hover::after {{
+        content: attr(data-trans);
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        background: var(--ss-tooltip-bg);
+        color: var(--ss-tooltip-text);
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        border: 1px solid var(--ss-tooltip-border);
+        box-shadow: var(--ss-shadow-hover);
+        z-index: 999999;
+        pointer-events: none;
+    }}
+
+    /* === Responsive Polish === */
+    @media (max-width: 900px) {{
+        [data-testid="stMain"] .block-container {{
+            padding: 1rem 1rem 2rem 1rem !important;
+        }}
+        .ss-hero {{
+            padding: 1.4rem 1.3rem;
+        }}
+        .ss-hero h1 {{
+            font-size: 1.75rem !important;
+        }}
+        .ss-match-grid {{
+            grid-template-columns: 1fr;
+        }}
+    }}
 </style>
 """, unsafe_allow_html=True)
+
+# -------------------------------------------------------------
+# 1.1 Global Hover Translation & Tab Tooltip Injector (Theme-Synced)
+# -------------------------------------------------------------
+_tip_bg = "#18251F" if _active_theme == "dark" else "#0C241B"
+_tip_fg = "#ECFDF5"
+_tip_bd = "#10B981" if _active_theme == "dark" else "#059669"
+components.html(f"""
+<script>
+const tabTranslations = {{
+    "डोरस्टेप पिकअप बुक करें": "Book Doorstep Pickup",
+    "Book Doorstep Pickup": "डोरस्टेप पिकअप बुक करें",
+    "डिजिटल वेस्ट पासपोर्ट प्रमाण पत्र": "Digital Waste Passports",
+    "Digital Waste Passports": "डिजिटल वेस्ट पासपोर्ट प्रमाण पत्र",
+    "नजदीकी ऑर्डर्स व फोटो जांच": "Nearby Open Jobs & Photos",
+    "Nearby Open Jobs & Photos": "नजदीकी ऑर्डर्स व फोटो जांच",
+    "स्मार्ट खरीदार मिलान": "Smart Buyer Matching",
+    "Smart Buyer Matching": "स्मार्ट खरीदार मिलान",
+    "सहयोगात्मक स्क्रैप पूलिंग": "Collaborative Scrap Pooling",
+    "Collaborative Scrap Pooling": "सहयोगात्मक स्क्रैप पूलिंग",
+    "स्क्रैप पासपोर्ट व ट्रैसेबिलिटी": "Scrap Passport & Traceability",
+    "Scrap Passport & Traceability": "स्क्रैप पासपोर्ट व ट्रैसेबिलिटी",
+    "इको-रूट टीएसपी रूट प्लानर": "EcoRoute TSP Route Planner",
+    "EcoRoute TSP Route Planner": "इको-रूट टीएसपी रूट प्लानर",
+    "3-बिंदु पहचान सत्यापन": "3-Point KYC Identity",
+    "3-Point KYC Identity": "3-बिंदु पहचान सत्यापन",
+    "कुल पुनर्चक्रित कचरा": "Total Recycled Scrap",
+    "Total Recycled Scrap": "कुल पुनर्चक्रित कचरा",
+    "अर्जित नकद / यूपीआई": "Cash / UPI Earned",
+    "Cash / UPI Earned": "अर्जित नकद / यूपीआई",
+    "डोरस्टेप पिकअप संख्या": "Doorstep Pickups",
+    "Doorstep Pickups": "डोरस्टेप पिकअप संख्या",
+    "बचाया गया CO₂ उत्सर्जन": "CO₂ Emissions Prevented",
+    "CO₂ Emissions Prevented": "बचाया गया CO₂ उत्सर्जन",
+    "मंडी थोक बेंचमार्क दरें": "Mandi Wholesale Benchmark Rates",
+    "Mandi Wholesale Benchmark Rates": "मंडी थोक बेंचमार्क दरें",
+    "लॉग इन": "Sign In",
+    "Sign In": "लॉग इन",
+    "नया खाता बनाएं": "Create Dynamic Account",
+    "Create Dynamic Account": "नया खाता बनाएं"
+}};
+
+function runTooltipInjector() {{
+    try {{
+        const doc = window.parent.document || document;
+        let tip = doc.getElementById("scrapsetu-tooltip");
+        if (!tip) {{
+            tip = doc.createElement("div");
+            tip.id = "scrapsetu-tooltip";
+            doc.body.appendChild(tip);
+        }}
+        tip.style.cssText = "position:fixed; display:none; z-index:99999999; background:{_tip_bg}; color:{_tip_fg}; border:1px solid {_tip_bd}; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:600; pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,0.22); font-family:'Plus Jakarta Sans',sans-serif;";
+
+        if (!window.parent.__scrapsetuTooltipBound) {{
+            window.parent.__scrapsetuTooltipBound = true;
+            doc.addEventListener('mouseover', function(e) {{
+                const target = e.target.closest('[data-scrapsetu-trans], [data-trans], button[data-baseweb="tab"], .kpi-card');
+                const tEl = doc.getElementById("scrapsetu-tooltip");
+                if (!target || !tEl) return;
+                let transText = target.getAttribute('data-scrapsetu-trans') || target.getAttribute('data-trans') || target.getAttribute('title');
+                if (!transText) {{
+                    const text = target.innerText ? target.innerText.trim() : '';
+                    for (const [key, val] of Object.entries(tabTranslations)) {{
+                        if (text.includes(key)) {{ transText = val; break; }}
+                    }}
+                }}
+                if (transText) {{
+                    tEl.textContent = transText;
+                    tEl.style.display = 'block';
+                    tEl.style.left = (e.clientX + 12) + 'px';
+                    tEl.style.top = (e.clientY + 12) + 'px';
+                }}
+            }}, true);
+            doc.addEventListener('mousemove', function(e) {{
+                const tEl = doc.getElementById("scrapsetu-tooltip");
+                if (tEl && tEl.style.display === 'block') {{
+                    tEl.style.left = (e.clientX + 12) + 'px';
+                    tEl.style.top = (e.clientY + 12) + 'px';
+                }}
+            }}, true);
+            doc.addEventListener('mouseout', function(e) {{
+                const target = e.target.closest('[data-scrapsetu-trans], [data-trans], button[data-baseweb="tab"], .kpi-card');
+                const tEl = doc.getElementById("scrapsetu-tooltip");
+                if (target && tEl) tEl.style.display = 'none';
+            }}, true);
+        }}
+    }} catch(e) {{}}
+}}
+runTooltipInjector();
+</script>
+""", height=0)
 
 
 HERO_IMG_URL = "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=1200&q=80"
@@ -2086,21 +2416,43 @@ def login_as(role_key):
 
 def _plotly_theme_layout(fig, title_txt=""):
     is_light_t = (st.session_state.get("theme", "light") == "light")
-    fg = "#0B2B1F" if is_light_t else "#ECFDF5"
-    muted = "#374151" if is_light_t else "#CBD5E1"
-    grid_col = "#E2EAE6" if is_light_t else "rgba(255,255,255,0.08)"
+    fg = "#111C17" if is_light_t else "#F2F7F4"
+    muted = "#5A6C63" if is_light_t else "#94A89D"
+    grid_col = "#E7EDE9" if is_light_t else "rgba(255,255,255,0.06)"
     fig.update_layout(
         template="plotly_white" if is_light_t else "plotly_dark",
-        title=dict(text=title_txt, font=dict(color=fg, size=15)),
+        title=dict(text=title_txt, font=dict(color=fg, size=14, family="Plus Jakarta Sans, sans-serif"), x=0.0, xanchor="left"),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color=muted, family="Plus Jakarta Sans, sans-serif", size=12),
-        xaxis=dict(color=muted, title_font=dict(color=fg), tickfont=dict(color=muted), gridcolor=grid_col),
-        yaxis=dict(color=muted, title_font=dict(color=fg), tickfont=dict(color=muted), gridcolor=grid_col),
-        margin=dict(l=16, r=16, t=46 if title_txt else 16, b=20),
-        legend=dict(orientation="h", yanchor="bottom", y=-0.28, xanchor="center", x=0.5, font=dict(color=muted)),
+        font=dict(color=muted, family="Plus Jakarta Sans, sans-serif", size=11),
+        xaxis=dict(color=muted, title_font=dict(color=muted, size=11), tickfont=dict(color=muted, size=11), gridcolor=grid_col, linecolor=grid_col),
+        yaxis=dict(color=muted, title_font=dict(color=muted, size=11), tickfont=dict(color=muted, size=11), gridcolor=grid_col, zerolinecolor=grid_col),
+        margin=dict(l=12, r=12, t=42 if title_txt else 16, b=72),
+        legend=dict(orientation="h", yanchor="top", y=-0.30, xanchor="center", x=0.5, title=dict(text=""), font=dict(color=muted, size=11)),
+        height=320,
     )
     return fig
+
+
+def render_ss_table(df):
+    """Render a minimalistic, responsive, 100% theme-synced HTML table (works cleanly in Light & Dark modes)."""
+    if df is None or len(df) == 0:
+        st.markdown('<div class="ss-table-wrap"><div class="ss-table-empty">No records to display.</div></div>', unsafe_allow_html=True)
+        return
+    cols = list(df.columns)
+    thead_html = "".join(f"<th>{html.escape(str(c))}</th>" for c in cols)
+    rows_html = []
+    for _, row in df.iterrows():
+        cells = []
+        for c in cols:
+            val = row[c]
+            txt = "" if pd.isna(val) else str(val)
+            cells.append(f"<td>{html.escape(txt)}</td>")
+        rows_html.append("<tr>" + "".join(cells) + "</tr>")
+    st.markdown(
+        f'<div class="ss-table-wrap"><table class="ss-table"><thead><tr>{thead_html}</tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_market_rates_workspace():
@@ -2135,7 +2487,7 @@ def render_market_rates_workspace():
     with mc2:
         with st.container(border=True):
             st.markdown(f"##### {tr('Category Rate Table', 'श्रेणी दर तालिका')[0]}")
-            st.dataframe(cats_df, hide_index=True, width="stretch")
+            render_ss_table(cats_df)
 
     st.markdown(f"##### {tr('Live Recycler Facility Buying Offers', 'लाइव रीसाइक्लिंग कारखाना खरीद ऑफर')[0]}")
     offers_display_df = pd.DataFrame([
@@ -2148,7 +2500,7 @@ def render_market_rates_workspace():
         }
         for o in st.session_state.recycler_offers
     ])
-    st.dataframe(offers_display_df, hide_index=True, width="stretch")
+    render_ss_table(offers_display_df)
 
 
 def render_environmental_impact_workspace():
@@ -2232,11 +2584,11 @@ def render_transactions_workspace():
         }
         for p in reversed(all_p)
     ]
-    st.dataframe(pd.DataFrame(tx_rows), hide_index=True, width="stretch")
+    render_ss_table(pd.DataFrame(tx_rows))
 
     if slips:
         st.markdown(f"##### {tr('Recycler Weighbridge Intake Slips', 'रीसाइक्लर वेजब्रिज पर्चियां')[0]}")
-        st.dataframe(pd.DataFrame(slips), hide_index=True, width="stretch")
+        render_ss_table(pd.DataFrame(slips))
 
 
 def render_waste_passports_workspace():
@@ -2254,9 +2606,9 @@ def render_waste_passports_workspace():
             n_wt = p["est_weight"]
             settled_rate = p.get("agreed_rate", round(p["est_val"] / n_wt, 2) if n_wt > 0 else 0.0)
             comp_time = p.get("completed_at") or p.get("created_at", "")
-            st.markdown(f"""<div class="receipt-container" style="margin-bottom:16px;">
+            st.markdown(f"""<div class="receipt-container">
 <div class="receipt-header">
-<span style="font-size:1.15rem; font-weight:800; color:#34D399;">SCRAPSETU DIGITAL WASTE PASSPORT & OFFICIAL BILL</span><br>
+<span class="receipt-title">SCRAPSETU DIGITAL WASTE PASSPORT &amp; OFFICIAL BILL</span><br>
 <span>{html.escape(str(r_no))} • {html.escape(str(p['id']))} • {html.escape(str(comp_time))}</span>
 </div>
 <div class="receipt-row"><span>{tr("Citizen / Generator:", "ग्राहक:")[0]}</span><span>{html.escape(str(p['user']))}</span></div>
@@ -2265,7 +2617,7 @@ def render_waste_passports_workspace():
 <div class="receipt-row"><span>{tr("Gross / Tare / Net Weight:", "सकल / खाली / शुद्ध वजन:")[0]}</span><span>{g_wt:.2f} / {t_wt:.2f} / {n_wt:.2f} kg</span></div>
 <div class="receipt-row"><span>{tr("Settled Rate:", "तयशुदा दर:")[0]}</span><span>₹{settled_rate:,.2f} / kg</span></div>
 <div class="receipt-total"><span>{tr("Total Paid:", "कुल भुगतान:")[0]}</span><span>₹{p['est_val']:,.2f}</span></div>
-<div style="font-size:0.74rem; word-break:break-all; color:#A7F3D0; margin-top:6px;">SHA-256 Seal: {html.escape(str(r_hash))}</div>
+<div class="receipt-hash">SHA-256 Seal: {html.escape(str(r_hash))}</div>
 </div>""", unsafe_allow_html=True)
     else:
         st.info(tr("No completed pickup bills yet. Accept and complete a pickup in the Collector portal to generate a live Waste Passport.", "अभी कोई पूर्ण पिकअप बिल नहीं है। लाइव पासपोर्ट बनाने के लिए कलेक्टर पोर्टल में पिकअप पूरा करें।")[0])
@@ -2384,10 +2736,11 @@ if not st.session_state.is_logged_in:
     is_light = (st.session_state.get("theme", "light") == "light")
 
     with st.sidebar:
-        st.markdown("## ScrapSetu")
+        st.markdown('<div class="ss-sb-brand">Scrap<span>Setu</span></div>', unsafe_allow_html=True)
         st.caption(tr("Circular Intelligence Platform", "सर्कुलर इंटेलिजेंस प्लेटफॉर्म")[0])
         st.divider()
 
+        st.markdown(f'<div class="ss-sb-section">{tr("Navigation", "नेविगेशन")[0]}</div>', unsafe_allow_html=True)
         pub_nav_items = [
             ("HOME", tr("Home", "होम")[0]),
             ("LOGIN", tr("Sign In", "लॉग इन")[0]),
@@ -2412,10 +2765,10 @@ if not st.session_state.is_logged_in:
                 set_theme("dark" if is_light else "light")
                 st.rerun()
 
-    # Compact Top Public Navbar
-    pn1, pn2, pn3, pn4, pn5, pn6 = st.columns([2.2, 0.9, 0.9, 0.9, 0.9, 1.0])
+    # Compact Minimalist Public Navbar
+    pn1, pn2, pn3, pn4, pn5, pn6 = st.columns([2.4, 0.85, 0.85, 0.85, 0.85, 1.05])
     with pn1:
-        st.markdown("<span style='font-size:1.4rem; font-weight:900; letter-spacing:-0.03em;'>ScrapSetu</span>", unsafe_allow_html=True)
+        st.markdown('<div class="ss-brand-nav">Scrap<span>Setu</span></div>', unsafe_allow_html=True)
     with pn2:
         if st.button(tr("Home", "होम")[0], key="tnav_home", width="stretch"):
             st.session_state.public_page = "HOME"; st.rerun()
@@ -2468,8 +2821,8 @@ if not st.session_state.is_logged_in:
             st.markdown(f"""
 <div class="ss-hero">
 <span class="ss-badge">{tr("India's Digital Recycling Platform", "भारत का डिजिटल रीसाइक्लिंग प्लेटफॉर्म")[0]}</span>
-<h1 style="font-size:2.6rem; font-weight:900; line-height:1.12; margin:0 0 0.8rem 0;">{tr("Turning Waste into a Greener Tomorrow", "कचरे को हरित कल में बदलें")[0]}</h1>
-<p style="font-size:1rem; line-height:1.55; margin:0;">{tr("Connecting households, kabadiwalas, commercial businesses, and recycling mills with live Gemini AI inspection, smart buyer matching, collaborative scrap pooling, Google Maps routing, and SHA-256 waste passports.", "लाइव Gemini AI निरीक्षण, स्मार्ट खरीदार मिलान, सहयोगात्मक स्क्रैप पूलिंग, Google Maps रूटिंग और SHA-256 वेस्ट पासपोर्ट के साथ घरों, कबाड़ीवालों, व्यवसायों और रीसाइक्लर्स को जोड़ें।")[0]}</p>
+<h1>{tr("Turning Waste into a Greener Tomorrow", "कचरे को हरित कल में बदलें")[0]}</h1>
+<p>{tr("Connecting households, kabadiwalas, commercial businesses, and recycling mills with live Gemini AI inspection, smart buyer matching, collaborative scrap pooling, Google Maps routing, and SHA-256 waste passports.", "लाइव Gemini AI निरीक्षण, स्मार्ट खरीदार मिलान, सहयोगात्मक स्क्रैप पूलिंग, Google Maps रूटिंग और SHA-256 वेस्ट पासपोर्ट के साथ घरों, कबाड़ीवालों, व्यवसायों और रीसाइक्लर्स को जोड़ें।")[0]}</p>
 </div>
 """, unsafe_allow_html=True)
             cta1, cta2, cta3 = st.columns(3)
@@ -2484,8 +2837,7 @@ if not st.session_state.is_logged_in:
                     st.session_state.public_page = "ROLES"; st.rerun()
         with hc2:
             st.markdown(
-                f'<img src="{HERO_IMG_URL}" alt="Recycling sorting and circular sustainability" '
-                f'style="width:100%; height:340px; object-fit:cover; border-radius:22px; border:1px solid #CFE3D8; box-shadow:0 12px 30px rgba(11,43,31,0.12); display:block;">',
+                f'<img src="{HERO_IMG_URL}" alt="Recycling sorting and circular sustainability" class="ss-hero-img">',
                 unsafe_allow_html=True,
             )
 
@@ -2510,12 +2862,11 @@ if not st.session_state.is_logged_in:
             ("TrustWeigh Ledger", tr("Calibrated net-weight settlement forms, weighbridge slips & unified transaction logs.", "शुद्ध वजन निपटान, वेजब्रिज पर्ची व लेन-देन खाता।")[0]),
             ("GreenLedger Impact", tr("Live environmental impact KPIs and material distribution analytics from session records.", "लाइव पर्यावरणीय प्रभाव व सामग्री वितरण चार्ट।")[0]),
         ]
-        fc_cols = st.columns(3)
-        for i_f, (ftitle, fdesc) in enumerate(feats):
-            with fc_cols[i_f % 3]:
-                with st.container(border=True):
-                    st.markdown(f"**{ftitle}**")
-                    st.caption(fdesc)
+        cards_html = "".join(
+            f'<div class="ss-module-card"><div class="ss-module-title">{html.escape(ftitle)}</div><div class="ss-module-desc">{html.escape(fdesc)}</div></div>'
+            for ftitle, fdesc in feats
+        )
+        st.markdown(f'<div class="ss-module-grid">{cards_html}</div>', unsafe_allow_html=True)
         st.stop()
 
     st.write("")
@@ -2722,11 +3073,11 @@ if st.session_state.get("pending_role_sync"):
 
 # Consistent Deep Forest-Green Collapsible Sidebar across ALL 5 Portals
 with st.sidebar:
-    st.markdown("## ScrapSetu")
+    st.markdown('<div class="ss-sb-brand">Scrap<span>Setu</span></div>', unsafe_allow_html=True)
     st.caption(f"{st.session_state.user_name} • `{st.session_state.current_role}`")
     st.divider()
 
-    st.markdown(f"**{tr('Workspaces', 'कार्यक्षेत्र')[0]}**")
+    st.markdown(f'<div class="ss-sb-section">{tr("Workspaces", "कार्यक्षेत्र")[0]}</div>', unsafe_allow_html=True)
     ws_nav_items = [
         ("DASHBOARD", tr(f"{st.session_state.current_role.title()} Dashboard", f"{st.session_state.current_role} डैशबोर्ड")[0]),
         ("AI_INSPECTION", tr("AI Inspection", "एआई निरीक्षण")[0]),
@@ -2742,7 +3093,7 @@ with st.sidebar:
             st.rerun()
 
     st.divider()
-    st.markdown(f"**{tr('Switch Portal Role', 'पोर्टल भूमिका बदलें')[0]}**")
+    st.markdown(f'<div class="ss-sb-section">{tr("Switch Portal Role", "पोर्टल भूमिका बदलें")[0]}</div>', unsafe_allow_html=True)
     sb_role = st.selectbox(
         tr("Active Role", "सक्रिय भूमिका")[0],
         ["HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER", "ADMIN"],
@@ -2771,7 +3122,7 @@ with st.sidebar:
         st.session_state.workspace_page = "DASHBOARD"
         st.rerun()
 
-# Strict Bilingual Top User Bar
+# Minimalist Single-Level Top User Header
 is_hi = (st.session_state.get("lang", "en") == "hi")
 active_lang_display = "हिंदी" if is_hi else "English"
 alt_lang_hover = "Hover for English translation" if is_hi else "हिंदी अनुवाद हेतु कर्सर लाएं"
@@ -2780,36 +3131,39 @@ portal_badge_alt = tr(f"{st.session_state.current_role} PORTAL", f"{st.session_s
 
 st.markdown(f"""
 <div class="top-user-bar">
-    <div>
-        <span style="font-size:1.3rem; font-weight:900; letter-spacing:-0.02em; color:#F4FDF8;">ScrapSetu</span> • 
-        <b style="color:#A7F3D0;">{st.session_state.user_name}</b> 
-        <span class="user-badge bilingual-hover-tip" data-trans="{portal_badge_alt}" style="margin-left:0.6rem;">{portal_badge_text}</span>
+    <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+        <span class="top-user-bar-brand">Scrap<span>Setu</span></span>
+        <span class="ss-text-muted">•</span>
+        <span class="top-user-bar-user">{st.session_state.user_name}</span>
+        <span class="user-badge bilingual-hover-tip" data-trans="{portal_badge_alt}">{portal_badge_text}</span>
     </div>
-    <div style="display:flex; align-items:center; gap:1.2rem;">
+    <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
         <div class="bilingual-badge bilingual-hover-tip" data-trans="{alt_lang_hover}">
-            <b>{tr("Language", "भाषा")[0]}:</b> {active_lang_display}
+            {tr("Language", "भाषा")[0]}: {active_lang_display}
         </div>
-        <div style="font-size:0.85rem; color:#A7F3D0;">
-            <code>{st.session_state.user_email}</code> • <span style="display:inline-block; width:8px; height:8px; background:#10B981; border-radius:50%; margin-right:4px;"></span>{tr("Connected", "कनेक्टेड")[0]}
+        <div class="ss-conn-meta">
+            <code>{st.session_state.user_email}</code>
+            <span class="ss-conn-dot"></span>
+            <span>{tr("Connected", "कनेक्टेड")[0]}</span>
         </div>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-# Top Action Row — Instant Language Toggle, Theme Toggle, Search, Notifications, Settings & Role Switcher
+# Top Action Strip — Clean Minimal Utility Controls (zero loud duplicate green buttons)
 pending_kyc_cnt = sum(1 for k in st.session_state.kyc_records if "PENDING" in k["status"])
 open_pickup_cnt = sum(1 for p in st.session_state.pickups if p["status"] == "OPEN")
 notif_total = pending_kyc_cnt + open_pickup_cnt
 
-t_col1, t_col2, t_col3, t_col4, t_col5, t_col6, t_col7 = st.columns([1.2, 1.0, 0.9, 1.0, 0.9, 1.5, 0.9])
+t_col1, t_col2, t_col3, t_col4, t_col5, t_col6, t_col7 = st.columns([1.1, 1.0, 0.9, 1.0, 0.9, 1.5, 0.9])
 with t_col1:
-    lang_btn_lbl = "Switch to English" if is_hi else "हिंदी में बदलें"
-    if st.button(lang_btn_lbl, key="top_lang_toggle", type="primary", width="stretch", help=tr("Switch entire app language instantly", "पूरे ऐप की भाषा तुरंत बदलें")[0]):
+    lang_btn_lbl = "English" if is_hi else "हिंदी"
+    if st.button(lang_btn_lbl, key="top_lang_toggle", width="stretch", help=tr("Switch entire app language instantly", "पूरे ऐप की भाषा तुरंत बदलें")[0]):
         set_language("en" if is_hi else "hi")
         st.rerun()
 
 with t_col2:
-    is_dark = (st.session_state.get("theme", "dark") == "dark")
+    is_dark = (st.session_state.get("theme", "light") == "dark")
     theme_btn_lbl = tr("Light Mode", "लाइट मोड")[0] if is_dark else tr("Dark Mode", "डार्क मोड")[0]
     if st.button(theme_btn_lbl, key="top_theme_toggle", width="stretch"):
         set_theme("light" if is_dark else "dark")
@@ -2887,31 +3241,31 @@ if st.session_state.get("show_search"):
         if matched_cats:
             found_any = True
             st.markdown(f"**{tr('Live Benchmark Rates', 'लाइव बेंचमार्क दरें')[0]} ({len(matched_cats)})**")
-            st.dataframe(pd.DataFrame([
+            render_ss_table(pd.DataFrame([
                 {"Material": c["hindi"] if is_hi else c["name"], "Rate (₹/kg)": c["rate"]} for c in matched_cats
-            ]), hide_index=True, width="stretch")
+            ]))
 
         matched_pickups = [p for p in st.session_state.pickups if q and (q in p["id"].lower() or q in p["materials"].lower() or q in p["user"].lower() or q in p["area"].lower() or q in p["status"].lower())]
         if matched_pickups:
             found_any = True
             st.markdown(f"**{tr('Pickup Orders', 'पिकअप ऑर्डर्स')[0]} ({len(matched_pickups)})**")
-            st.dataframe(pd.DataFrame([
+            render_ss_table(pd.DataFrame([
                 {"ID": p["id"], "Material": p["materials"], "Customer": p["user"], "Status": p["status"], "Est. Value (₹)": p["est_val"]} for p in matched_pickups
-            ]), hide_index=True, width="stretch")
+            ]))
 
         matched_pools = [p for p in st.session_state.pools_data if q and (q in p["id"].lower() or q in p["name"].lower() or q in p["cat"].lower() or q in p["hub"].lower())]
         if matched_pools:
             found_any = True
             st.markdown(f"**{tr('Pooling Consignments', 'पूलिंग ग्रुप')[0]} ({len(matched_pools)})**")
-            st.dataframe(pd.DataFrame([
+            render_ss_table(pd.DataFrame([
                 {"Pool ID": p["id"], "Name": p["name"], "Progress": f"{p['pledged']}/{p['target']} kg", "Rate (₹/kg)": p["rate"], "Status": p.get("status", "OPEN")} for p in matched_pools
-            ]), hide_index=True, width="stretch")
+            ]))
 
         matched_offers = [o for o in st.session_state.recycler_offers if q and (q in o["mill"].lower() or q in o["cat"].lower() or q in o["location"].lower())]
         if matched_offers:
             found_any = True
             st.markdown(f"**{tr('Recycler Buying Offers', 'रीसाइक्लर खरीद ऑफर')[0]} ({len(matched_offers)})**")
-            st.dataframe(pd.DataFrame(matched_offers), hide_index=True, width="stretch")
+            render_ss_table(pd.DataFrame(matched_offers))
 
         if q and not found_any:
             st.info(tr(f"No results found for '{q}'. Try searching 'plastic', 'POOL', 'REQ', or 'rate'.", f"'{q}' के लिए कोई परिणाम नहीं मिला। 'plastic', 'POOL', 'REQ' या 'rate' खोजें।")[0])
@@ -3401,11 +3755,11 @@ elif current_role == "HOUSEHOLD":
                         st.markdown(f":red[**{guess_weight_red_note}**]")
             else:
                 st.markdown(f"""
-                <div style="background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.35); border-radius:12px; padding:22px; text-align:center; margin-bottom:12px;">
-                    <div style="color:#6EE7B7; font-weight:700; font-size:0.95rem; margin-bottom:4px;">
+                <div class="ss-awaiting-box">
+                    <div class="ss-awaiting-title">
                         {tr("Awaiting Scrap Photo Upload", "स्क्रैप फोटो अपलोड प्रतीक्षित")[0]}
                     </div>
-                    <div style="color:#94A3B8; font-size:0.84rem; line-height:1.45;">
+                    <div class="ss-awaiting-sub">
                         {tr("Upload a photo above or use Camera Snapshot to activate live Gemini Vision material inspection and approx weight estimation. Alternatively, you may book directly using the declared category below.", "सामग्री निरीक्षण और अनुमानित वजन के लिए ऊपर फोटो अपलोड करें, या नीचे सीधे श्रेणी दर पर पिकअप बुक करें।")[0]}
                     </div>
                 </div>
@@ -3415,12 +3769,12 @@ elif current_role == "HOUSEHOLD":
 <div class="ss-info-panel">
 <div style="display:flex; justify-content:space-between; align-items:center;">
 <b>{tr("Automated Visual Inspection:", "स्वचालित दृश्य निरीक्षण:")[0]}</b>
-<span style="background:rgba(16, 185, 129, 0.14); color:#059669; padding:2px 8px; border-radius:999px; font-weight:700; font-size:11px; border:1px solid rgba(16, 185, 129, 0.4);">
+<span class="ss-pill ss-pill-emerald">
 {tr("Pending Image", "फोटो प्रतीक्षित")[0]}
 </span>
 </div>
-<hr style="margin:8px 0; border-color:rgba(16, 185, 129, 0.25);">
-<p style="font-size:0.85rem; line-height:1.45; margin-bottom:8px;">
+<hr style="margin:8px 0;">
+<p style="font-size:0.84rem; line-height:1.5; margin-bottom:8px;">
 {tr(f"Selected category: {selected_cat['name'][0]}. Gemini Vision identifies the actual object (even if it does not match your selected category or is not scrap) and returns an approx weight guess once a photo is provided.", f"चयनित श्रेणी: {selected_cat['name'][0]}। फोटो देने पर Gemini Vision वास्तविक वस्तु की पहचान करेगा और लगभग वजन का अनुमान देगा।")[0]}
 </p>
 <div class="ss-info-sub">
@@ -3477,11 +3831,11 @@ elif current_role == "HOUSEHOLD":
             )[0]
 
             st.markdown(f"""
-            <div style="background:#091A12; border:1.5px solid #10B981; border-radius:12px; padding:14px; margin:12px 0; text-align:center;">
-                <span style="color:#A1B2A9; font-size:0.85rem;">{tr("Estimated Doorstep Payout (approx):", "अनुमानित डोरस्टेप भुगतान (लगभग):")[0]}</span><br>
-                <b style="color:#34D399; font-size:1.9rem; font-family:monospace;">~₹{live_payout:,.2f}</b><br>
-                <span style="color:#6EE7B7; font-size:0.8rem;">{payout_subtext}</span><br>
-                <span style="color:#F87171; font-size:0.78rem; font-weight:700;">{guess_weight_red_note}</span>
+            <div class="ss-payout-card">
+                <span class="ss-payout-label">{tr("Estimated Doorstep Payout (approx):", "अनुमानित डोरस्टेप भुगतान (लगभग):")[0]}</span>
+                <span class="ss-payout-value">~₹{live_payout:,.2f}</span>
+                <span class="ss-payout-sub">{payout_subtext}</span>
+                <span class="ss-payout-warn">{guess_weight_red_note}</span>
             </div>
             """, unsafe_allow_html=True)
 
@@ -3621,9 +3975,9 @@ elif current_role == "HOUSEHOLD":
                 settled_rate = p.get("agreed_rate", round(p["est_val"] / n_wt, 2) if n_wt > 0 else 0.0)
                 comp_time = p.get("completed_at") or p.get("created_at", "")
 
-                st.markdown(f"""<div class="receipt-container" style="margin-bottom:16px;">
+                st.markdown(f"""<div class="receipt-container">
 <div class="receipt-header">
-<span style="font-size:1.2rem; font-weight:800; color:#34D399;">SCRAPSETU DIGITAL WASTE PASSPORT & OFFICIAL BILL</span><br>
+<span class="receipt-title">SCRAPSETU DIGITAL WASTE PASSPORT &amp; OFFICIAL BILL</span><br>
 <span>{tr("Receipt Number", "रसीद संख्या")[0]}: {html.escape(str(r_no))} • {html.escape(str(p['id']))}</span><br>
 <span>{tr("Completed At", "पूर्ण समय")[0]}: {html.escape(str(comp_time))}</span>
 </div>
@@ -3635,10 +3989,7 @@ elif current_role == "HOUSEHOLD":
 <div class="receipt-row"><span>{tr("Original Net Weight:", "असली शुद्ध वजन:")[0]}</span><span>{n_wt:.2f} kg</span></div>
 <div class="receipt-row"><span>{tr("Settled Rate:", "तयशुदा दर:")[0]}</span><span>₹{settled_rate:,.2f} / kg</span></div>
 <div class="receipt-total"><span>{tr("Total UPI Payout / Bill:", "कुल यूपीआई भुगतान / बिल:")[0]}</span><span>₹{p['est_val']:,.2f} Settled</span></div>
-<hr style="border-top:1px dashed rgba(16, 185, 129, 0.4); margin:8px 0;">
-<div style="font-size:0.75rem; word-break:break-all; color:#94A3B8;">
-SHA-256 Seal: {html.escape(str(r_hash))}
-</div>
+<div class="receipt-hash">SHA-256 Seal: {html.escape(str(r_hash))}</div>
 </div>""", unsafe_allow_html=True)
 
                 bill_txt = (
@@ -3747,7 +4098,7 @@ elif current_role == "COLLECTOR":
                                 photo_data = REAL_SCRAP_IMAGES.get(inferred_cat, REAL_SCRAP_IMAGES["others"])
                             fallback_svg = html.escape(get_scrap_svg(inferred_cat, job["materials"]), quote=True)
                             safe_alt = html.escape(str(job["materials"]))
-                            st.markdown(f'<img src="{photo_data}" alt="{safe_alt}" loading="lazy" onerror="this.onerror=null;this.src=\'{fallback_svg}\';" style="width:100%; height:110px; object-fit:cover; border-radius:10px; border:1px solid rgba(16, 185, 129, 0.4); display:block;">', unsafe_allow_html=True)
+                            st.markdown(f'<img src="{photo_data}" alt="{safe_alt}" loading="lazy" onerror="this.onerror=null;this.src=\'{fallback_svg}\';" class="ss-thumb-img">', unsafe_allow_html=True)
                             st.caption(tr("Scrap Photo Attached", "स्क्रैप फोटो संलग्न")[0])
                         with jc2:
                             st.markdown(f"**{job['materials']}**")
@@ -3757,9 +4108,9 @@ elif current_role == "COLLECTOR":
 
                         with st.expander(tr(f"Inspect Scrap Photo & AI Details ({job['id']})", f"ग्राहक स्क्रैप फोटो व AI विवरण जांचें ({job['id']})")[0]):
                             st.markdown("##### " + tr("Full Scrap Photograph:", "पूर्ण स्क्रैप फोटोग्राफ:")[0])
-                            st.markdown(f'<img src="{photo_data}" alt="{safe_alt}" loading="lazy" onerror="this.onerror=null;this.src=\'{fallback_svg}\';" style="width:100%; max-height:320px; object-fit:cover; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.6); margin-bottom:10px; display:block;">', unsafe_allow_html=True)
+                            st.markdown(f'<img src="{photo_data}" alt="{safe_alt}" loading="lazy" onerror="this.onerror=null;this.src=\'{fallback_svg}\';" class="ss-card-img">', unsafe_allow_html=True)
                             st.markdown(f"""
-                            <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.3); border-radius:10px; padding:12px; font-size:13px; color:#A7F3D0; margin-bottom:10px;">
+                            <div class="ss-info-panel" style="font-size:0.84rem; line-height:1.5;">
                                 <b>{tr("AI Vision Model Scene Analysis:", "एआई विजन मॉडल का दृश्य विवरण:")[0]}</b><br>
                                 "{job.get('ai_vision', 'Segregated post-consumer recyclable material.')}"<br><br>
                                 <b>{tr("Weight & Confidence Breakdown:", "वजन व दर विश्लेषण:")[0]}</b> {job.get('ai_weight_details', f"{job['est_weight']} kg")}<br>
@@ -3769,14 +4120,14 @@ elif current_role == "COLLECTOR":
 
                         jb1, jb2 = st.columns(2)
                         with jb1:
-                            if st.button(tr(f"Accept Pickup Job ({job['id']})", f"पिकअप स्वीकार करें ({job['id']})")[0], key=f"k_acc_{job['id']}", type="primary", width="stretch"):
+                            if st.button(tr(f"Accept Job ({job['id']})", f"स्वीकार करें ({job['id']})")[0], key=f"k_acc_{job['id']}", type="primary", width="stretch"):
                                 job["status"] = "ACCEPTED"
                                 job["assigned_collector"] = st.session_state.user_name
                                 st.success(tr(f"Pickup {job['id']} accepted! Customer contact & address unlocked.", f"पिकअप {job['id']} स्वीकार कर लिया गया! ग्राहक का फोन और पता अनलॉक हुआ।")[0])
                                 st.rerun()
                         with jb2:
                             st.link_button(
-                                tr("Open in Google Maps", "Google Maps में खोलें")[0],
+                                tr("Open Maps", "मैप्स खोलें")[0],
                                 url=gmaps_directions_url(job.get("area", ""), job.get("lat"), job.get("lng")),
                                 width="stretch",
                             )
@@ -3871,14 +4222,14 @@ elif current_role == "COLLECTOR":
                 sm_mat = mat_opts[sm_mat_idx]
                 sm_wt = st.number_input(tr("Weight (kg):", "उपलब्ध वजन (किग्रा):")[0], min_value=10, max_value=2000, value=180, step=10, key="col_sm_wt")
                 sm_veh = st.selectbox(tr("Transport Vehicle:", "परिवहन वाहन:")[0], [
-                    "THREE_WHEELER (E-Rickshaw: ₹50 + ₹12/km)",
-                    "MINI_TRUCK (Tata Ace: ₹90 + ₹18/km)",
-                    "HAND_CART (Manual: ₹20 + ₹8/km)"
+                    "E-Rickshaw (₹50+12/km)",
+                    "Mini Truck (₹90+18/km)",
+                    "Hand Cart (₹20+8/km)"
                 ], key="col_sm_veh")
                 sm_dist_filter = st.slider(tr("Max Distance (km):", "अधिकतम दूरी (किमी):")[0], 5, 50, 30, key="col_sm_dist")
 
         with sm_c2:
-            v_type = "THREE_WHEELER" if "THREE_WHEELER" in sm_veh else ("MINI_TRUCK" if "MINI_TRUCK" in sm_veh else "HAND_CART")
+            v_type = "THREE_WHEELER" if "E-Rickshaw" in sm_veh else ("MINI_TRUCK" if "Mini Truck" in sm_veh else "HAND_CART")
             base_f = 50 if v_type == "THREE_WHEELER" else (90 if v_type == "MINI_TRUCK" else 20)
             rate_k = 12 if v_type == "THREE_WHEELER" else (18 if v_type == "MINI_TRUCK" else 8)
 
@@ -3931,16 +4282,16 @@ elif current_role == "COLLECTOR":
                 top = eligible[0]
                 rec_badge = tr("TOP RECOMMENDATION", "सर्वश्रेष्ठ शुद्ध मुनाफा सिफारिश")[0]
                 st.markdown(f"""
-                <div style="background:#062316; border:2px solid #10B981; border-radius:18px; padding:18px; color:white; margin-bottom:14px;">
-                    <span style="background:#10B981; color:#052e16; font-size:10px; font-weight:900; padding:3px 10px; border-radius:999px; text-transform:uppercase;">
+                <div class="ss-surface-card-featured">
+                    <span class="ss-pill ss-pill-emerald" style="text-transform:uppercase;">
                         {rec_badge}
                     </span>
-                    <h3 style="color:#ffffff; margin:6px 0 2px 0;">{top['name']}</h3>
-                    <p style="color:#86efac; font-size:12px; margin-bottom:8px;">{tr('Location', 'स्थान')[0]}: {top['loc']} • {tr('Distance', 'दूरी')[0]}: <b>{top['dist']} km</b> • CPCB: {top['cpcb']}</p>
-                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; background:rgba(0,0,0,0.5); padding:10px; border-radius:12px;">
-                        <div><span style="font-size:11px; color:#9ca3af;">{tr('Gross Value', 'सकल मूल्य')[0]}</span><br><b style="font-size:16px; color:#ffffff;">₹{top['gross']:,.2f}</b><br><span style="font-size:10px; color:#a7f3d0;">@ ₹{top['rate']}/kg</span></div>
-                        <div><span style="font-size:11px; color:#9ca3af;">{tr('Transport Fuel', 'परिवहन भाड़ा')[0]}</span><br><b style="font-size:16px; color:#f87171;">-₹{top['t_cost']:,.2f}</b><br><span style="font-size:10px; color:#fca5a5;">{top['dist']} km @ {v_type}</span></div>
-                        <div><span style="font-size:11px; color:#a7f3d0;">{tr('Net Proceeds', 'शुद्ध प्राप्ति')[0]}</span><br><b style="font-size:20px; color:#34D399;">₹{top['net']:,.2f}</b><br><span style="font-size:10px; color:#86efac;">{tr('Max Net Return', 'सर्वाधिक कमाई')[0]}</span></div>
+                    <h3 style="margin:8px 0 3px 0;">{top['name']}</h3>
+                    <p class="ss-text-muted" style="font-size:0.8rem; margin-bottom:4px;">{tr('Location', 'स्थान')[0]}: {top['loc']} • {tr('Distance', 'दूरी')[0]}: <b>{top['dist']} km</b> • CPCB: {top['cpcb']}</p>
+                    <div class="ss-match-grid">
+                        <div><div class="ss-match-lbl">{tr('Gross Value', 'सकल मूल्य')[0]}</div><div class="ss-match-val">₹{top['gross']:,.2f}</div><div class="ss-match-note">@ ₹{top['rate']}/kg</div></div>
+                        <div><div class="ss-match-lbl">{tr('Transport Fuel', 'परिवहन भाड़ा')[0]}</div><div class="ss-match-val-danger">-₹{top['t_cost']:,.2f}</div><div class="ss-match-note">{top['dist']} km @ {v_type}</div></div>
+                        <div><div class="ss-match-lbl">{tr('Net Proceeds', 'शुद्ध प्राप्ति')[0]}</div><div class="ss-match-val-accent">₹{top['net']:,.2f}</div><div class="ss-match-note">{tr('Max Net Return', 'सर्वाधिक कमाई')[0]}</div></div>
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -4006,12 +4357,12 @@ elif current_role == "COLLECTOR":
                 with st.container(border=True):
                     head_col1, head_col2 = st.columns([3, 1])
                     with head_col1:
-                        st.markdown(f"**{p['name']}** (`{p['id']}`)")
+                        st.markdown(f"**{p['name']}** &nbsp;<span class='ss-pill ss-pill-sky' style='white-space:nowrap;'>{p['id']}</span>", unsafe_allow_html=True)
                     with head_col2:
                         if is_complete:
-                            st.markdown("<span style='background:rgba(16, 185, 129, 0.2); color:#34D399; font-weight:800; font-size:11px; padding:2px 8px; border-radius:4px; border:1px solid #10B981;'>100% COMPLETE</span>", unsafe_allow_html=True)
+                            st.markdown("<span class='ss-pill ss-pill-emerald'>100% COMPLETE</span>", unsafe_allow_html=True)
                         else:
-                            st.markdown(f"<span style='background:rgba(56, 189, 248, 0.2); color:#38BDF8; font-weight:700; font-size:11px; padding:2px 8px; border-radius:4px; border:1px solid #38BDF8;'>{rem} kg OPEN</span>", unsafe_allow_html=True)
+                            st.markdown(f"<span class='ss-pill ss-pill-sky'>{rem} kg OPEN</span>", unsafe_allow_html=True)
                     st.caption(f"{tr('Material', 'सामग्री')[0]}: **{p['cat']}** • {tr('Hub', 'हब')[0]}: {p['hub']} • {tr('Deadline', 'समय सीमा')[0]}: {p['deadline']}")
                     st.progress(pct / 100.0)
                     st.write(f"{tr('Progress', 'प्रगति')[0]}: **{p['pledged']} / {p['target']} kg ({pct}%)** • {tr('Remaining', 'शेष')[0]}: **{rem} kg**")
@@ -4048,7 +4399,7 @@ elif current_role == "COLLECTOR":
                 st.info(f"**{tr('Expected Payout', 'अनुमानित भुगतान')[0]}:** ₹{est_p:,.2f} | **{tr('Pooling Extra Bonus', 'पूलिंग अतिरिक्त बोनस')[0]}:** +₹{est_b:,.2f} (@ ₹{chosen_p['rate']}/kg)")
 
                 st.markdown(f"""
-                <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.3); border-radius:8px; padding:10px; font-size:12px; color:#A7F3D0; margin-bottom:10px;">
+                <div class="ss-info-panel" style="font-size:0.8rem;">
                     <b>{tr("Calculated Allocation Share Preview:", "गणना की गई पूल हिस्सेदारी पूर्वावलोकन:")[0]}</b><br>
                     • {tr("Fulfillment of Open Deficit:", "खुले लक्ष्य की पूर्ति:")[0]} <b>{preview_share_of_rem:.1f}%</b> ({pl_kg} kg / {rem_kg_open} kg)<br>
                     • {tr("Total Pool Equity Share:", "कुल पूल में व्यक्तिगत हिस्सेदारी:")[0]} <b>{preview_share_of_total:.1f}%</b> ({pl_kg} kg / {chosen_p['target']} kg)
@@ -4099,25 +4450,25 @@ elif current_role == "COLLECTOR":
         st.markdown("#### " + tr("Digital Scrap Passport & Material Traceability", "डिजिटल स्क्रैप पासपोर्ट व ट्रैसेबिलिटी")[0])
         st.caption(tr("Cryptographically verifiable 8-step lifecycle traceability from collection to processing:", "कचरा संग्रहण से लेकर रीसाइक्लिंग प्लांट तक 8-चरणीय ब्लॉकचेन-सीलबंद जीवनचक्र:")[0])
 
-        st.markdown(f"""<div style="background:#0B1510; border:1px solid rgba(16, 185, 129, 0.4); border-radius:16px; padding:18px; margin-bottom:14px;">
+        st.markdown(f"""<div class="ss-surface-card-featured">
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
 <div style="flex:1; min-width:260px;">
-<span style="font-size:11px; background:rgba(16, 185, 129, 0.2); color:#34D399; font-weight:bold; padding:2px 8px; border-radius:999px; border:1px solid #10B981;">CPCB AUDIT TRAIL</span>
-<h3 style="color:#F4FDF8; margin:6px 0 2px 0; font-size:1.15rem;">{tr('Passport ID', 'पासपोर्ट आईडी')[0]}: WP-2024-00124 (LOT-2026-PET-8821)</h3>
-<p style="color:#A1B2A9; font-size:12px; margin:0;">{tr('Material', 'सामग्री')[0]}: <b>Plastic (Grade A PET Flakes)</b> • {tr('Source', 'स्रोत')[0]}: Indiranagar, Bengaluru</p>
+<span class="ss-pill ss-pill-emerald">CPCB AUDIT TRAIL</span>
+<h3 style="margin:6px 0 2px 0; font-size:1.1rem;">{tr('Passport ID', 'पासपोर्ट आईडी')[0]}: WP-2024-00124 (LOT-2026-PET-8821)</h3>
+<p class="ss-text-muted" style="font-size:0.8rem; margin:0;">{tr('Material', 'सामग्री')[0]}: <b>Plastic (Grade A PET Flakes)</b> • {tr('Source', 'स्रोत')[0]}: Indiranagar, Bengaluru</p>
 </div>
 <div style="text-align:right;">
-<span style="background:rgba(16, 185, 129, 0.2); color:#34D399; font-weight:bold; font-size:12px; padding:4px 10px; border-radius:6px; border:1px solid #10B981;">{tr('Status: RECEIVED & VERIFIED', 'स्थिति: प्राप्त व सत्यापित')[0]}</span>
+<span class="ss-pill ss-pill-emerald">{tr('Status: RECEIVED & VERIFIED', 'स्थिति: प्राप्त व सत्यापित')[0]}</span>
 </div>
 </div>
-<hr style="border:0; border-top:1px solid rgba(16, 185, 129, 0.2); margin:12px 0;">
-<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; font-size:12px; color:#E2E8F0;">
+<hr style="margin:12px 0;">
+<div class="ss-passport-grid">
 <div>{tr('Collected Weight', 'संग्रहण वजन')[0]}: <b>60.0 kg</b></div>
-<div>{tr('Weighbridge Weight', 'वेजब्रिज वजन')[0]}: <b style="color:#FBBF24;">56.5 kg</b></div>
-<div>{tr('Weight Discrepancy', 'वजन विसंगति')[0]}: <b style="color:#F87171;">-3.5 kg (-5.8%)</b></div>
-<div>{tr('Settled Amount', 'निपटान राशि')[0]}: <b style="color:#34D399;">₹1,921.00</b></div>
+<div>{tr('Weighbridge Weight', 'वेजब्रिज वजन')[0]}: <b class="ss-text-warn">56.5 kg</b></div>
+<div>{tr('Weight Discrepancy', 'वजन विसंगति')[0]}: <b class="ss-text-danger">-3.5 kg (-5.8%)</b></div>
+<div>{tr('Settled Amount', 'निपटान राशि')[0]}: <b class="ss-text-accent">₹1,921.00</b></div>
 </div>
-<div style="background:#1C1506; border:1px solid #B45309; border-radius:8px; padding:10px; font-size:11px; color:#FDE68A; margin-top:10px;">
+<div class="ss-warn-box">
 <b>{tr('Weighbridge Discrepancy Alert:', 'वेजब्रिज विसंगति सूचना:')[0]}</b> {tr('Moisture and dust deduction (-3.5 kg) verified at recycler scale. Digital receipt locked to verified net weight.', 'धूल व नमी कटौती (-3.5 किग्रा) रीसाइक्लर वेजब्रिज पर सत्यापित हुई। रसीद शुद्ध वजन पर लॉक हुई।')[0]}
 </div>
 </div>""", unsafe_allow_html=True)
@@ -4234,10 +4585,10 @@ elif current_role == "BUSINESS":
     b_col1, b_col2 = st.columns([1, 1], gap="large")
     with b_col1:
         st.markdown("#### " + tr("Commercial Dispatch Bays", "वाणिज्यिक प्रेषण बे")[0])
-        st.dataframe(pd.DataFrame([
+        render_ss_table(pd.DataFrame([
             {"Facility": "Okhla Phase-III Central Bay 7", "Type": "Logistics & Pallets", "Status": "Active Primary"},
             {"Facility": "Saket District Centre Mall Outlet", "Type": "Retail Packaging", "Status": "Active Branch"},
-        ]), hide_index=True, width="stretch")
+        ]))
 
         with st.form("book_commercial"):
             st.markdown("##### " + tr("Schedule Heavy Commercial Dispatch", "भारी वाहन प्रेषण बुक करें")[0])
@@ -4306,15 +4657,15 @@ elif current_role == "BUSINESS":
 
     with b_col2:
         st.markdown("#### " + tr("GST Invoices & EPR Credit Certificates", "जीएसटी चालान व ईपीआर प्रमाण पत्र")[0])
-        st.dataframe(pd.DataFrame([
+        render_ss_table(pd.DataFrame([
             {"Invoice #": "RCP-2026-DEL-0894", "Weight": "175.0 kg", "Amount": "₹6,895.00", "Payment": "UPI Verified", "Date": "2026-10-10"},
             {"Invoice #": "RCP-2026-DEL-0712", "Weight": "210.0 kg", "Amount": "₹8,120.00", "Payment": "Bank Transfer", "Date": "2026-09-28"},
-        ]), hide_index=True, width="stretch")
+        ]))
 
         st.markdown(f"""
-        <div style="background:#081C14; border:1px solid rgba(16, 185, 129, 0.4); border-radius:12px; padding:12px; margin-top:12px;">
-            <b style="color:#6EE7B7;">{tr("Annual CPCB EPR Compliance Summary:", "वार्षिक सीपीसीबी ईपीआर सारांश:")[0]}</b><br>
-            <span style="color:#A7F3D0; font-size:13px;">
+        <div class="ss-info-panel" style="margin-top:12px;">
+            <b>{tr("Annual CPCB EPR Compliance Summary:", "वार्षिक सीपीसीबी ईपीआर सारांश:")[0]}</b><br>
+            <span style="font-size:0.84rem;">
                 {tr("Target: 1,500 kg • Diverted to Date: <b>1,840 kg (122% Achieved)</b>", "लक्ष्य: 1,500 किग्रा • अब तक पुनर्चक्रित: <b>1,840 किग्रा (122% पूर्ण)</b>")[0]}<br>
                 {tr("Audited Scope 3 GHG Reduction: <b>2.76 Metric Tonnes CO₂e</b>", "सत्यापित कार्बन कमी: <b>2.76 मीट्रिक टन CO₂e</b>")[0]}
             </span>
@@ -4346,7 +4697,7 @@ elif current_role == "RECYCLER":
     r_col1, r_col2 = st.columns([1, 1], gap="large")
     with r_col1:
         st.markdown("#### " + tr("Published Factory Buying Rate Sheet", "प्रकाशित कारखाना खरीद दर पत्रक")[0])
-        st.dataframe(pd.DataFrame(st.session_state.recycler_offers), hide_index=True, width="stretch")
+        render_ss_table(pd.DataFrame(st.session_state.recycler_offers))
 
         with st.form("new_rate"):
             st.markdown("##### + " + tr("Post New Buying Offer", "नई खरीद दर पोस्ट करें")[0])
@@ -4389,7 +4740,7 @@ elif current_role == "RECYCLER":
 
         if st.session_state.get("weighbridge_slips"):
             st.markdown("##### " + tr("Recorded Weighbridge Slips", "दर्ज वेजब्रिज पर्चियां")[0])
-            st.dataframe(pd.DataFrame(st.session_state["weighbridge_slips"]), hide_index=True, width="stretch")
+            render_ss_table(pd.DataFrame(st.session_state["weighbridge_slips"]))
 
 
 # =============================================================
@@ -4463,7 +4814,7 @@ elif current_role == "ADMIN":
             }
             for k in st.session_state.kyc_records
         ])
-        st.dataframe(kyc_df, hide_index=True, width="stretch")
+        render_ss_table(kyc_df)
 
         st.divider()
         st.markdown("#### " + tr("Interactive 3-Card KYC Dossier Inspector", "पहचान दस्तावेज निरीक्षक")[0])
@@ -4478,46 +4829,34 @@ elif current_role == "ADMIN":
         doc_col1, doc_col2, doc_col3 = st.columns(3)
         with doc_col1:
             st.markdown(f"""
-            <div style="background:#0B1510; border:1px solid rgba(16, 185, 129, 0.3); border-radius:12px; padding:14px; text-align:center;">
-                <div style="display:inline-block; font-size:11px; font-weight:700; color:#10B981; border:1px solid #10B981; border-radius:4px; padding:2px 8px; margin-bottom:8px;">UIDAI AADHAAR</div>
-                <b style="color:#F4FDF8;">{tr('Government Aadhaar Card', 'भारत सरकार आधार कार्ड')[0]}</b>
-                <div style="font-size:11px; color:#A1B2A9; margin:4px 0;">{tr('UIDAI Verified ID Proof', 'सत्यापित पहचान प्रमाण')[0]}</div>
-                <div style="background:#0E1D16; border-radius:6px; padding:6px; font-family:monospace; font-size:12px; color:#34D399;">
-                    UID: {cand['aadhaar_num']}
-                </div>
-                <div style="margin-top:6px; font-size:11px; color:#10B981; font-weight:bold;">
-                    {tr('Status', 'स्थिति')[0]}: {cand['aadhaar_status']}
-                </div>
+            <div class="ss-doc-card">
+                <div class="ss-pill ss-pill-emerald" style="margin-bottom:8px;">UIDAI AADHAAR</div><br>
+                <b>{tr('Government Aadhaar Card', 'भारत सरकार आधार कार्ड')[0]}</b>
+                <div class="ss-text-muted" style="font-size:0.74rem; margin:4px 0;">{tr('UIDAI Verified ID Proof', 'सत्यापित पहचान प्रमाण')[0]}</div>
+                <div class="ss-doc-num">UID: {cand['aadhaar_num']}</div>
+                <div class="ss-doc-status">{tr('Status', 'स्थिति')[0]}: {cand['aadhaar_status']}</div>
             </div>
             """, unsafe_allow_html=True)
 
         with doc_col2:
             st.markdown(f"""
-            <div style="background:#0B1510; border:1px solid rgba(16, 185, 129, 0.3); border-radius:12px; padding:14px; text-align:center;">
-                <div style="display:inline-block; font-size:11px; font-weight:700; color:#38BDF8; border:1px solid #38BDF8; border-radius:4px; padding:2px 8px; margin-bottom:8px;">RTO LICENCE</div>
-                <b style="color:#F4FDF8;">{tr('Driving Licence (DL)', 'ड्राइविंग लाइसेंस')[0]}</b>
-                <div style="font-size:11px; color:#A1B2A9; margin:4px 0;">{tr('Ministry of Road Transport', 'परिवहन विभाग')[0]}</div>
-                <div style="background:#0E1D16; border-radius:6px; padding:6px; font-family:monospace; font-size:12px; color:#38BDF8;">
-                    DL No: {cand['dl_num']}
-                </div>
-                <div style="margin-top:6px; font-size:11px; color:#10B981; font-weight:bold;">
-                    {tr('Status', 'स्थिति')[0]}: {cand['dl_status']}
-                </div>
+            <div class="ss-doc-card">
+                <div class="ss-pill ss-pill-sky" style="margin-bottom:8px;">RTO LICENCE</div><br>
+                <b>{tr('Driving Licence (DL)', 'ड्राइविंग लाइसेंस')[0]}</b>
+                <div class="ss-text-muted" style="font-size:0.74rem; margin:4px 0;">{tr('Ministry of Road Transport', 'परिवहन विभाग')[0]}</div>
+                <div class="ss-doc-num">DL No: {cand['dl_num']}</div>
+                <div class="ss-doc-status">{tr('Status', 'स्थिति')[0]}: {cand['dl_status']}</div>
             </div>
             """, unsafe_allow_html=True)
 
         with doc_col3:
             st.markdown(f"""
-            <div style="background:#0B1510; border:1px solid rgba(16, 185, 129, 0.3); border-radius:12px; padding:14px; text-align:center;">
-                <div style="display:inline-block; font-size:11px; font-weight:700; color:#34D399; border:1px solid #34D399; border-radius:4px; padding:2px 8px; margin-bottom:8px;">BIOMETRIC MATCH</div>
-                <b style="color:#F4FDF8;">{tr('Live Biometric Selfie', 'लाइव बायोमेट्रिक सेल्फी')[0]}</b>
-                <div style="font-size:11px; color:#A1B2A9; margin:4px 0;">{tr('Anti-Spoofing Face Match', 'एंटी-स्पूफिंग चेहरा मिलान')[0]}</div>
-                <div style="background:#0E1D16; border-radius:6px; padding:6px; font-family:monospace; font-size:12px; color:#34D399;">
-                    Biometric Similarity: 98.4%
-                </div>
-                <div style="margin-top:6px; font-size:11px; color:#10B981; font-weight:bold;">
-                    {tr('Status', 'स्थिति')[0]}: {cand['selfie_status']}
-                </div>
+            <div class="ss-doc-card">
+                <div class="ss-pill ss-pill-emerald" style="margin-bottom:8px;">BIOMETRIC MATCH</div><br>
+                <b>{tr('Live Biometric Selfie', 'लाइव बायोमेट्रिक सेल्फी')[0]}</b>
+                <div class="ss-text-muted" style="font-size:0.74rem; margin:4px 0;">{tr('Anti-Spoofing Face Match', 'एंटी-स्पूफिंग चेहरा मिलान')[0]}</div>
+                <div class="ss-doc-num">Biometric Similarity: 98.4%</div>
+                <div class="ss-doc-status">{tr('Status', 'स्थिति')[0]}: {cand['selfie_status']}</div>
             </div>
             """, unsafe_allow_html=True)
 
@@ -4602,10 +4941,10 @@ elif current_role == "ADMIN":
                 st.image(doc_upload, caption=tr("Uploaded Government Document", "अपलोड किया गया सरकारी दस्तावेज")[0], width="stretch")
             elif st.session_state.bio_test_type == "DL":
                 dl_svg = get_dl_card_svg("Shyam Sundar Sharma", "RJ-14-2022-00455", "LMV-TR")
-                st.markdown(f'<img src="{dl_svg}" style="width:100%; border-radius:12px; border:1px solid #38BDF8; display:block;">', unsafe_allow_html=True)
+                st.markdown(f'<img src="{dl_svg}" class="ss-doc-img">', unsafe_allow_html=True)
             else:
                 aadh_svg = get_aadhaar_card_svg("Ramesh Kumar Sahu", "4129 6638 6621", "15/08/1988")
-                st.markdown(f'<img src="{aadh_svg}" style="width:100%; border-radius:12px; border:1px solid #CBD5E1; display:block;">', unsafe_allow_html=True)
+                st.markdown(f'<img src="{aadh_svg}" class="ss-doc-img">', unsafe_allow_html=True)
 
         with bio_col2:
             st.markdown("##### 2. " + tr("Live Photograph (Live Camera / Selfie)", "लाइव फोटोग्राफ (लाइव कैमरा / सेल्फी)")[0])
@@ -4628,7 +4967,7 @@ elif current_role == "ADMIN":
                 is_match_sim = (st.session_state.bio_test_type != "MISMATCH")
                 sim_name = "Ramesh Kumar Sahu" if st.session_state.bio_test_type == "AADHAAR" else "Shyam Sundar Sharma"
                 selfie_svg = get_selfie_svg(sim_name, is_match=is_match_sim)
-                st.markdown(f'<img src="{selfie_svg}" style="width:100%; border-radius:12px; border:1px solid {"#10B981" if is_match_sim else "#EF4444"}; display:block;">', unsafe_allow_html=True)
+                st.markdown(f'<img src="{selfie_svg}" class="{"ss-doc-img-ok" if is_match_sim else "ss-doc-img-err"}">', unsafe_allow_html=True)
 
         st.divider()
 
@@ -4793,10 +5132,10 @@ elif current_role == "ADMIN":
     with a_tab3:
         st.markdown("#### " + tr("EcoShield Anomaly & Anti-Fraud Audit", "इको-शील्ड विसंगति व धोखाधड़ी ऑडिट")[0])
         st.caption(tr("Automated heuristic models monitor transactions for weight spikes or pricing anomalies:", "स्वचालित मॉडल वजन और मूल्य निर्धारण विसंगतियों की निगरानी करते हैं:")[0])
-        st.dataframe(pd.DataFrame([
+        render_ss_table(pd.DataFrame([
             {"Anomaly ID": "ANM-2026-081", "Entity": "Domestic Account #482", "Detected Issue": "Weight spike: 320 kg for domestic apartment", "Severity": "MEDIUM", "Status": "RESOLVED (Verified Home Renovation)"},
             {"Anomaly ID": "ANM-2026-082", "Entity": "Collector Ramu Paswan", "Detected Issue": "Copper price spread +14% above Mandi", "Severity": "LOW", "Status": "CLEARED (Grade 1 Millberry)"},
-        ]), hide_index=True, width="stretch")
+        ]))
 
     with a_tab4:
         st.markdown("#### " + tr("Free Cloud Database Connectivity Manager", "क्लाउड डेटाबेस कनेक्टिविटी प्रबंधक")[0])
@@ -4814,9 +5153,9 @@ elif current_role == "ADMIN":
             st.metric(tr("Roundtrip Latency", "लेटेंसी")[0], "34 ms", delta="Optimal")
 
         st.markdown(f"""
-        <div style="background:#062316; border:1px solid rgba(16, 185, 129, 0.4); border-radius:12px; padding:12px; margin-bottom:1rem;">
-            <b style="color:#6EE7B7;">[ACTIVE] {tr("Live Database Cluster Status:", "लाइव डेटाबेस क्लस्टर स्थिति:")[0]}</b> 
-            <span style="color:#A7F3D0;">{tr('Currently connected to', 'वर्तमान में कनेक्टेड:')[0]} <b>{db_cfg['provider']}</b>.</span>
+        <div class="ss-info-panel" style="margin-bottom:1rem; font-size:0.86rem;">
+            <b class="ss-text-accent">[ACTIVE] {tr("Live Database Cluster Status:", "लाइव डेटाबेस क्लस्टर स्थिति:")[0]}</b>
+            <span>{tr('Currently connected to', 'वर्तमान में कनेक्टेड:')[0]} <b>{db_cfg['provider']}</b>.</span>
         </div>
         """, unsafe_allow_html=True)
 
@@ -4870,7 +5209,7 @@ elif current_role == "ADMIN":
 
     with a_tab5:
         st.markdown("#### " + tr("Immutable Cryptographic Audit Ledger", "अपरिवर्तनीय ऑडिट लेजर")[0])
-        st.dataframe(pd.DataFrame(st.session_state.audit_logs), hide_index=True, width="stretch")
+        render_ss_table(pd.DataFrame(st.session_state.audit_logs))
 
 
 # =============================================================
@@ -4963,7 +5302,7 @@ with st.container(border=True):
 # Footer
 st.divider()
 st.markdown("""
-<div style="text-align:center; color:#6B7F74; font-size:0.85rem; padding-bottom:1.5rem;">
+<div class="ss-footer">
     <b>ScrapSetu</b> © 2026 • Live Streamlit Edition • Connected to GitHub Repository: <code>Siddiqui-Hammad/ScrapSetu</code>
 </div>
 """, unsafe_allow_html=True)
