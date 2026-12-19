@@ -2278,6 +2278,36 @@ function runTooltipInjector() {{
                 const tEl = doc.getElementById("scrapsetu-tooltip");
                 if (target && tEl) tEl.style.display = 'none';
             }}, true);
+
+            // Keep "Verify Pickup Address on Google Maps" ALWAYS synced to the LIVE
+            // text inside "Doorstep Pickup Address" even if the user didn't press Enter yet.
+            function syncVerifyAddressLink(targetEl) {{
+                const link = targetEl && targetEl.closest ? targetEl.closest('a[href*="google.com/maps/search"]') : null;
+                if (!link) return;
+                const labelTxt = (link.textContent || "").trim();
+                if (!labelTxt.includes("Verify Pickup Address") && !labelTxt.includes("पता सत्यापित करें")) return;
+                const addrInput = doc.querySelector('input[aria-label="Doorstep Pickup Address"], input[aria-label="पिकअप का पता"]');
+                if (!addrInput) return;
+                const liveVal = (addrInput.value || "").trim();
+                if (!liveVal) return;
+                link.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(liveVal);
+            }}
+            doc.addEventListener('pointerdown', function(e) {{ syncVerifyAddressLink(e.target); }}, true);
+            doc.addEventListener('mousedown', function(e) {{ syncVerifyAddressLink(e.target); }}, true);
+            doc.addEventListener('click', function(e) {{ syncVerifyAddressLink(e.target); }}, true);
+            doc.addEventListener('input', function(e) {{
+                const t = e.target;
+                if (t && t.tagName === 'INPUT' && (t.getAttribute('aria-label') === 'Doorstep Pickup Address' || t.getAttribute('aria-label') === 'पिकअप का पता')) {{
+                    const liveVal = (t.value || "").trim();
+                    if (!liveVal) return;
+                    doc.querySelectorAll('a[href*="google.com/maps/search"]').forEach(function(a) {{
+                        const lt = (a.textContent || "").trim();
+                        if (lt.includes("Verify Pickup Address") || lt.includes("पता सत्यापित करें")) {{
+                            a.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(liveVal);
+                        }}
+                    }});
+                }}
+            }}, true);
         }}
     }} catch(e) {{}}
 }}
@@ -4356,7 +4386,11 @@ elif current_role == "HOUSEHOLD":
                 tr("Evening (3 PM - 6 PM)", "शाम (3 बजे - 6 बजे)")[0]
             ]
             h_slot = st.selectbox(tr("Preferred Time Window", "सुविधाजनक समय स्लॉट")[0], slot_choices)
-            h_addr = st.text_input(tr("Doorstep Pickup Address", "पिकअप का पता")[0], value=st.session_state.get("default_address", "South Extension II, Block C, New Delhi"))
+            h_addr = st.text_input(
+                tr("Doorstep Pickup Address", "पिकअप का पता")[0],
+                value=st.session_state.get("default_address", "South Extension II, Block C, New Delhi"),
+                key="hh_pickup_address",
+            )
             st.link_button(
                 tr("Verify Pickup Address on Google Maps", "Google Maps पर पता सत्यापित करें")[0],
                 url=gmaps_search_url(h_addr),
@@ -4396,7 +4430,7 @@ elif current_role == "HOUSEHOLD":
                     "user": st.session_state.user_name,
                     "role": "HOUSEHOLD",
                     "phone": "+91 98290 22002",
-                    "area": h_addr,
+                    "area": h_addr.strip(),
                     "lat": 28.5684 + (len(st.session_state.pickups) * 0.002),
                     "lng": 77.2195 + (len(st.session_state.pickups) * 0.002),
                     "materials": f"{mat_display_name} (~{fine_wt} kg approx)",
