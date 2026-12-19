@@ -931,7 +931,11 @@ except Exception:
 if "lang" not in st.session_state:
     st.session_state.lang = _qp_lang if _qp_lang in ("en", "hi") else "en"
 if "theme" not in st.session_state:
-    st.session_state.theme = _qp_theme if _qp_theme in ("dark", "light") else "dark"
+    st.session_state.theme = _qp_theme if _qp_theme in ("dark", "light") else "light"
+if "public_page" not in st.session_state:
+    st.session_state.public_page = "HOME"
+if "workspace_page" not in st.session_state:
+    st.session_state.workspace_page = "DASHBOARD"
 if "show_search" not in st.session_state:
     st.session_state.show_search = False
 if "show_settings" not in st.session_state:
@@ -966,134 +970,457 @@ def set_theme(new_theme: str):
         pass
 
 
-# Light Mode CSS Override (preserves Obsidian Dark Emerald as default)
-if st.session_state.get("theme", "dark") == "light":
+# Primary Fintech Forest-Green Light Mode (default matching master design reference)
+if st.session_state.get("theme", "light") == "light":
     st.markdown("""
 <style>
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-        background-color: #F4F9F6 !important;
-        color: #0F291E !important;
+        background-color: #F4F7F6 !important;
+        color: #111827 !important;
     }
     header[data-testid="stHeader"], [data-testid="stHeader"] {
         background-color: #FFFFFF !important;
-        border-bottom: 1px solid #C6DFD2 !important;
-        color: #0F291E !important;
+        border-bottom: 1px solid #E2EAE6 !important;
+        color: #111827 !important;
     }
-    header[data-testid="stHeader"] *, header[data-testid="stHeader"] svg {
-        color: #065F46 !important;
-        fill: #065F46 !important;
+    header[data-testid="stHeader"] * {
+        color: #064E3B !important;
     }
+    header[data-testid="stHeader"] svg {
+        color: #064E3B !important;
+        fill: currentColor !important;
+    }
+    header[data-testid="stHeader"] svg rect {
+        fill: transparent !important;
+    }
+    /* Signature Deep Forest-Green Collapsible Sidebar */
     [data-testid="stSidebar"], section[data-testid="stSidebar"] {
-        background-color: #FFFFFF !important;
-        border-right: 1px solid #C6DFD2 !important;
+        background: linear-gradient(180deg, #0B2B1F 0%, #071E15 100%) !important;
+        border-right: 1px solid #164433 !important;
     }
-    p, span, div, label, li {
-        color: #122B20 !important;
-    }
-    .stMarkdown h1, .stMarkdown h2, .stMarkdown h3, .stMarkdown h4, .stMarkdown h5, .stMarkdown h6 {
-        color: #052E16 !important;
-    }
-    .stCaption, [data-testid="stCaptionContainer"] p {
-        color: #4B6358 !important;
-    }
-    .kpi-card {
-        background: #FFFFFF !important;
-        border: 1px solid #B7D7C7 !important;
-        box-shadow: 0 4px 12px rgba(6, 78, 59, 0.08) !important;
-    }
-    .kpi-val {
-        color: #047857 !important;
-    }
-    .kpi-lbl {
-        color: #3F5A4E !important;
-    }
-    .top-user-bar {
-        background: linear-gradient(135deg, #065F46 0%, #047857 100%) !important;
-        border: 1px solid #059669 !important;
-    }
-    .top-user-bar *, .top-user-bar span, .top-user-bar b, .top-user-bar code {
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] div,
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3,
+    [data-testid="stSidebar"] h4 {
         color: #ECFDF5 !important;
     }
-    [data-baseweb="input"], [data-baseweb="select"] > div, textarea {
-        background-color: #FFFFFF !important;
-        color: #0F291E !important;
-        border-color: #A7CFC0 !important;
+    [data-testid="stSidebar"] .stCaption,
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+        color: #9CC5B2 !important;
     }
-    [data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #FFFFFF !important;
-        border-color: #C6DFD2 !important;
+    [data-testid="stSidebar"] .stButton button {
+        background: rgba(255, 255, 255, 0.06) !important;
+        color: #ECFDF5 !important;
+        border: 1px solid rgba(16, 185, 129, 0.28) !important;
     }
-    /* Crisp, high-contrast buttons (incl. tooltip-wrapped buttons like Sign Out!) */
-    html body .stApp .stButton button,
-    html body .stApp .stButton button[kind="secondary"],
-    html body .stApp .stButton button[data-testid="stBaseButton-secondary"],
-    html body .stApp .stFormSubmitButton button,
-    html body .stApp .stFormSubmitButton button[kind="secondary"],
-    html body .stApp .stDownloadButton button {
+    [data-testid="stSidebar"] .stButton button * {
+        color: #ECFDF5 !important;
+    }
+    [data-testid="stSidebar"] .stButton button:hover {
+        background: rgba(16, 185, 129, 0.22) !important;
+        border-color: #10B981 !important;
+    }
+    [data-testid="stSidebar"] .stButton button[kind="primary"],
+    [data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] {
+        background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
+        color: #042116 !important;
+        border: none !important;
+        font-weight: 800 !important;
+    }
+    [data-testid="stSidebar"] .stButton button[kind="primary"] *,
+    [data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] * {
+        color: #042116 !important;
+    }
+    [data-testid="stSidebar"] [data-baseweb="select"] > div,
+    [data-testid="stSidebar"] [data-baseweb="select"] > div * {
+        background-color: #0F3526 !important;
+        color: #ECFDF5 !important;
+        fill: #ECFDF5 !important;
+        border-color: #1E543E !important;
+    }
+    [data-testid="stSidebar"] hr {
+        border-color: rgba(167, 243, 208, 0.16) !important;
+    }
+    [data-testid="stSidebar"] code {
+        background: rgba(16, 185, 129, 0.24) !important;
+        color: #ECFDF5 !important;
+        border: 1px solid rgba(167, 243, 208, 0.35) !important;
+        border-radius: 6px !important;
+        padding: 1px 6px !important;
+    }
+    /* Crisp Charcoal Typography in Main Content */
+    [data-testid="stMain"] p,
+    [data-testid="stMain"] span,
+    [data-testid="stMain"] div,
+    [data-testid="stMain"] label,
+    [data-testid="stMain"] li {
+        color: #1F2937 !important;
+    }
+    [data-testid="stMain"] .stMarkdown h1,
+    [data-testid="stMain"] .stMarkdown h2,
+    [data-testid="stMain"] .stMarkdown h3,
+    [data-testid="stMain"] .stMarkdown h4,
+    [data-testid="stMain"] .stMarkdown h5,
+    [data-testid="stMain"] .stMarkdown h6 {
+        color: #0B2B1F !important;
+        letter-spacing: -0.02em;
+    }
+    [data-testid="stMain"] .stCaption,
+    [data-testid="stMain"] [data-testid="stCaptionContainer"] p {
+        color: #4B5563 !important;
+    }
+    /* Refined Rounded Cards & Uniform KPI Surfaces */
+    .kpi-card {
+        background: #FFFFFF !important;
+        border: 1px solid #DDE7E2 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 2px 10px rgba(11, 43, 31, 0.05) !important;
+        min-height: 114px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+    }
+    .kpi-val {
+        color: #059669 !important;
+        font-size: 1.55rem !important;
+        white-space: nowrap !important;
+        line-height: 1.2 !important;
+    }
+    .kpi-lbl {
+        color: #4B5563 !important;
+    }
+    html body [data-testid="stMain"] .top-user-bar {
+        background: linear-gradient(135deg, #0B2B1F 0%, #064E3B 100%) !important;
+        border: 1px solid #059669 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 6px 20px rgba(11, 43, 31, 0.14) !important;
+    }
+    html body [data-testid="stMain"] .top-user-bar *,
+    html body [data-testid="stMain"] .top-user-bar span,
+    html body [data-testid="stMain"] .top-user-bar b,
+    html body [data-testid="stMain"] .top-user-bar div,
+    html body [data-testid="stMain"] .top-user-bar code {
+        color: #ECFDF5 !important;
+    }
+    html body [data-testid="stMain"] .top-user-bar code {
+        background: rgba(255, 255, 255, 0.16) !important;
+    }
+    /* Crisp Light Mode Metric Cards & File Uploader Dropzone */
+    html body [data-testid="stMain"] [data-testid="stMetric"] {
+        background: #FFFFFF !important;
+        border: 1px solid #DDE7E2 !important;
+        border-radius: 14px !important;
+        padding: 12px 14px !important;
+    }
+    html body [data-testid="stMain"] [data-testid="stMetricLabel"] p {
+        color: #4B5563 !important;
+    }
+    html body [data-testid="stMain"] [data-testid="stMetricValue"] div {
+        color: #0B2B1F !important;
+    }
+    html body [data-testid="stMain"] [data-testid="stFileUploaderDropzone"] {
+        background: #F4F7F6 !important;
+        border: 1.5px dashed #10B981 !important;
+        border-radius: 12px !important;
+        color: #0B2B1F !important;
+    }
+    html body [data-testid="stMain"] [data-testid="stFileUploaderDropzone"] * {
+        color: #0B2B1F !important;
+    }
+    html body [data-testid="stMain"] [data-testid="stFileUploaderDropzone"] button {
+        background: #FFFFFF !important;
+        border: 1px solid #059669 !important;
+        color: #064E3B !important;
+    }
+    /* Semantic Light Mode cards (disclaimer, inspection pending, payout) */
+    html body [data-testid="stMain"] .ss-red-note {
+        background: #FEF2F2 !important;
+        border: 1.5px solid #EF4444 !important;
+        color: #B91C1C !important;
+        border-radius: 10px !important;
+        padding: 10px 12px !important;
+        margin: 6px 0 12px 0 !important;
+        font-size: 0.86rem !important;
+        font-weight: 700 !important;
+        text-align: center !important;
+    }
+    html body [data-testid="stMain"] .ss-red-note * {
+        color: #B91C1C !important;
+    }
+    html body [data-testid="stMain"] .ss-info-panel {
+        background: #ECFDF5 !important;
+        border: 1px solid #A7F3D0 !important;
+        border-radius: 12px !important;
+        padding: 16px !important;
+        margin-top: 12px !important;
+    }
+    html body [data-testid="stMain"] .ss-info-panel b {
+        color: #064E3B !important;
+    }
+    html body [data-testid="stMain"] .ss-info-panel p {
+        color: #1F2937 !important;
+    }
+    html body [data-testid="stMain"] .ss-info-sub {
+        background: #FFFFFF !important;
+        border: 1px solid #CDE5DA !important;
+        border-radius: 8px !important;
+        padding: 8px 10px !important;
+        font-size: 0.82rem !important;
+        color: #064E3B !important;
+    }
+    html body [data-testid="stMain"] div[style*="background:#091A12"],
+    html body [data-testid="stMain"] div[style*="background:#0B1510"],
+    html body [data-testid="stMain"] div[style*="background:#062316"],
+    html body [data-testid="stMain"] div[style*="background:#081C14"],
+    html body [data-testid="stMain"] div[style*="background:#0E1D16"] {
+        background: #FFFFFF !important;
+        border-color: #B7D7C7 !important;
+    }
+    html body [data-testid="stMain"] div[style*="background:#091A12"] *,
+    html body [data-testid="stMain"] div[style*="background:#0B1510"] *,
+    html body [data-testid="stMain"] div[style*="background:#062316"] *,
+    html body [data-testid="stMain"] div[style*="background:#081C14"] *,
+    html body [data-testid="stMain"] div[style*="background:#0E1D16"] * {
+        color: #1F2937 !important;
+    }
+    html body [data-testid="stMain"] div[style*="background:#091A12"] b,
+    html body [data-testid="stMain"] div[style*="background:#062316"] b,
+    html body [data-testid="stMain"] div[style*="background:#081C14"] b {
+        color: #064E3B !important;
+    }
+    html body [data-testid="stMain"] div[style*="background:#091A12"] span[style*="color:#F87171"] {
+        color: #B91C1C !important;
+    }
+    html body [data-testid="stMain"] div[style*="background:#091A12"] b[style*="color:#34D399"] {
+        color: #047857 !important;
+    }
+    [data-testid="stMain"] [data-baseweb="input"],
+    [data-testid="stMain"] [data-baseweb="select"] > div,
+    [data-testid="stMain"] textarea {
+        background-color: #FFFFFF !important;
+        color: #111827 !important;
+        border-color: #CBD5D1 !important;
+        border-radius: 10px !important;
+    }
+    [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #FFFFFF !important;
+        border-color: #DDE7E2 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 1px 6px rgba(11, 43, 31, 0.04) !important;
+    }
+    /* Crisp High-Contrast Main Buttons (incl. tooltip-wrapped Sign Out) */
+    html body [data-testid="stMain"] .stButton button,
+    html body [data-testid="stMain"] .stButton button[kind="secondary"],
+    html body [data-testid="stMain"] .stButton button[data-testid="stBaseButton-secondary"],
+    html body [data-testid="stMain"] .stFormSubmitButton button,
+    html body [data-testid="stMain"] .stFormSubmitButton button[kind="secondary"],
+    html body [data-testid="stMain"] .stDownloadButton button {
         background: #FFFFFF !important;
         background-color: #FFFFFF !important;
         color: #064E3B !important;
-        border: 1px solid #6EE7B7 !important;
+        border: 1px solid #B7D7C7 !important;
+        border-radius: 10px !important;
     }
-    html body .stApp .stButton button *,
-    html body .stApp .stFormSubmitButton button *,
-    html body .stApp .stDownloadButton button * {
+    html body [data-testid="stMain"] .stButton button *,
+    html body [data-testid="stMain"] .stFormSubmitButton button *,
+    html body [data-testid="stMain"] .stDownloadButton button * {
         color: #064E3B !important;
     }
-    html body .stApp .stButton button:hover,
-    html body .stApp .stFormSubmitButton button:hover {
-        background: #E6F4EE !important;
-        background-color: #E6F4EE !important;
+    html body [data-testid="stMain"] .stButton button:hover,
+    html body [data-testid="stMain"] .stFormSubmitButton button:hover {
+        background: #ECFDF5 !important;
         border-color: #059669 !important;
-        color: #064E3B !important;
     }
-    html body .stApp .stButton button[kind="primary"],
-    html body .stApp .stButton button[data-testid="stBaseButton-primary"],
-    html body .stApp .stFormSubmitButton button[kind="primary"],
-    html body .stApp .stFormSubmitButton button[data-testid="stBaseButton-primary"] {
+    html body [data-testid="stMain"] .stButton button[kind="primary"],
+    html body [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"],
+    html body [data-testid="stMain"] .stFormSubmitButton button[kind="primary"],
+    html body [data-testid="stMain"] .stFormSubmitButton button[data-testid="stBaseButton-primary"] {
         background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
-        background-color: #059669 !important;
         color: #FFFFFF !important;
         border: 1px solid #047857 !important;
     }
-    html body .stApp .stButton button[kind="primary"] *,
-    html body .stApp .stButton button[data-testid="stBaseButton-primary"] *,
-    html body .stApp .stFormSubmitButton button[kind="primary"] *,
-    html body .stApp .stFormSubmitButton button[data-testid="stBaseButton-primary"] * {
+    html body [data-testid="stMain"] .stButton button[kind="primary"] *,
+    html body [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"] *,
+    html body [data-testid="stMain"] .stFormSubmitButton button[kind="primary"] *,
+    html body [data-testid="stMain"] .stFormSubmitButton button[data-testid="stBaseButton-primary"] * {
         color: #FFFFFF !important;
     }
-    html body .stApp [data-baseweb="select"] > div,
-    html body .stApp [data-baseweb="select"] > div * {
+    html body [data-testid="stMain"] [data-baseweb="select"] > div,
+    html body [data-testid="stMain"] [data-baseweb="select"] > div * {
         background-color: #FFFFFF !important;
-        color: #0F291E !important;
-        fill: #0F291E !important;
+        color: #111827 !important;
+        fill: #111827 !important;
     }
-    /* Light Mode Tab Bar */
-    html body .stApp .stTabs [data-baseweb="tab-list"] {
-        background-color: #E6F4EE !important;
-        border: 1px solid #B7D7C7 !important;
+    html body [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] {
+        background-color: #E6EFEA !important;
+        border: 1px solid #D1DFD8 !important;
+        border-radius: 12px !important;
     }
-    html body .stApp .stTabs [data-baseweb="tab-list"] button p {
-        color: #065F46 !important;
+    html body [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] button p {
+        color: #064E3B !important;
+        font-weight: 600 !important;
     }
-    html body .stApp .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] {
+    html body [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] {
         background-color: #059669 !important;
+        border-radius: 10px !important;
     }
-    html body .stApp .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] p {
+    html body [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] p {
         color: #FFFFFF !important;
-        font-weight: 800 !important;
+        font-weight: 700 !important;
     }
-    html body .stApp .top-user-bar code {
-        background: rgba(255, 255, 255, 0.16) !important;
+    html body [data-testid="stMain"] [data-testid="stAlert"] {
+        background-color: #ECFDF5 !important;
+        border: 1px solid #6EE7B7 !important;
+        color: #064E3B !important;
+        border-radius: 12px !important;
+    }
+    html body [data-testid="stMain"] [data-testid="stAlert"] p {
+        color: #064E3B !important;
+    }
+    /* Receipt card stays crisp forest-green with bright text */
+    html body [data-testid="stMain"] .receipt-container {
+        background: #0B2B1F !important;
+        border: 1.5px dashed #10B981 !important;
+    }
+    html body [data-testid="stMain"] .receipt-container span,
+    html body [data-testid="stMain"] .receipt-container div {
         color: #ECFDF5 !important;
     }
-    /* Keep red disclaimer text red even in Light Mode */
+    /* Preserve red disclaimer text in Light Mode */
     [data-testid="stMarkdownContainer"] span[style*="color: red"],
     [data-testid="stMarkdownContainer"] span[style*="rgb(255, 43, 43)"] {
         color: #DC2626 !important;
     }
+    /* Landing Page Hero Banner */
+    .ss-hero {
+        background: linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 100%);
+        border: 1px solid #CFE3D8;
+        border-radius: 22px;
+        padding: 2.2rem 2.4rem;
+        box-shadow: 0 12px 32px rgba(11, 43, 31, 0.08);
+        margin-bottom: 1.5rem;
+    }
+    .ss-badge {
+        display: inline-block;
+        background: #D1FAE5;
+        color: #065F46 !important;
+        font-size: 0.78rem;
+        font-weight: 800;
+        padding: 4px 12px;
+        border-radius: 999px;
+        letter-spacing: 0.03em;
+        margin-bottom: 0.75rem;
+    }
+    .ss-stat-strip {
+        background: #0B2B1F;
+        border-radius: 16px;
+        padding: 1.1rem 1.4rem;
+        margin: 1rem 0 1.4rem 0;
+    }
+    .ss-stat-strip * {
+        color: #ECFDF5 !important;
+    }
 </style>
 """, unsafe_allow_html=True)
+else:
+    st.markdown("""
+<style>
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+        background-color: #070D0A !important;
+        color: #F4FDF8 !important;
+    }
+    header[data-testid="stHeader"], [data-testid="stHeader"] {
+        background-color: #070D0A !important;
+        border-bottom: 1px solid rgba(16, 185, 129, 0.25) !important;
+    }
+    header[data-testid="stHeader"] *, header[data-testid="stHeader"] svg {
+        color: #A7F3D0 !important;
+        fill: #A7F3D0 !important;
+    }
+    [data-testid="stSidebar"], section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #081811 0%, #050F0B 100%) !important;
+        border-right: 1px solid rgba(16, 185, 129, 0.2) !important;
+    }
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] div,
+    [data-testid="stSidebar"] h2 {
+        color: #ECFDF5 !important;
+    }
+    .kpi-card {
+        min-height: 114px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+    }
+    .kpi-val {
+        font-size: 1.55rem !important;
+        white-space: nowrap !important;
+        line-height: 1.2 !important;
+    }
+    .ss-hero {
+        background: linear-gradient(135deg, #0B2B1F 0%, #071A13 100%);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        border-radius: 22px;
+        padding: 2.2rem 2.4rem;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+        margin-bottom: 1.5rem;
+    }
+    .ss-badge {
+        display: inline-block;
+        background: rgba(16, 185, 129, 0.2);
+        color: #6EE7B7 !important;
+        font-size: 0.78rem;
+        font-weight: 800;
+        padding: 4px 12px;
+        border-radius: 999px;
+        border: 1px solid #10B981;
+        margin-bottom: 0.75rem;
+    }
+    .ss-stat-strip {
+        background: #0B1F17;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        border-radius: 16px;
+        padding: 1.1rem 1.4rem;
+        margin: 1rem 0 1.4rem 0;
+    }
+    .ss-red-note {
+        background: #2A0D0D;
+        border: 1.5px solid #EF4444;
+        color: #FCA5A5;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin: 6px 0 12px 0;
+        font-size: 0.86rem;
+        font-weight: 700;
+        text-align: center;
+    }
+    .ss-info-panel {
+        background: #062316;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 12px;
+    }
+    .ss-info-sub {
+        background: #091A12;
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 0.82rem;
+        color: #A7F3D0;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+
+HERO_IMG_URL = "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=1200&q=80"
+HERO_ECO_URL = "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=1200&q=80"
 
 
 def tr(en_text, hi_text):
@@ -1184,30 +1511,60 @@ def parse_and_execute_voice_command(raw_text: str):
         st.session_state.show_settings = False
         return True, tr("Notifications panel opened.", "सूचनाएं (नोटिफिकेशन) खोल दी गई हैं।")[0]
 
-    # 8. Mandi rates -> Open search prefilled with rates
+    # 8. Mandi rates -> Open dedicated Market Rates workspace
     if any(p in text for p in ["रेट", "भाव", "rate", "rates", "mandi", "मंडी", "price", "कीमत"]):
-        st.session_state.show_search = True
-        st.session_state.search_prefill = "rate"
+        st.session_state.workspace_page = "MARKET_RATES"
         st.session_state.show_settings = False
-        return True, tr("Showing live scrap benchmark rates in Search.", "सर्च में लाइव मंडी दरें दिखाई जा रही हैं।")[0]
+        st.session_state.show_search = False
+        return True, tr("Opened live Market Rates workspace.", "लाइव मंडी दर कार्यक्षेत्र खोला गया।")[0]
 
     # 9. Go Home / Household Portal
     if any(p in text for p in ["होम पेज", "होम", "घरेलू", "home", "household", "ghar", "book pickup", "पिकअप बुक"]):
         st.session_state.current_role = "HOUSEHOLD"
+        st.session_state.workspace_page = "DASHBOARD"
         st.session_state.show_settings = False
         st.session_state.show_search = False
         return True, tr("Navigated to Home (Household Recycling Dashboard).", "होम पेज (घरेलू रीसाइक्लिंग डैशबोर्ड) खोल दिया गया है।")[0]
 
     # 10. Collector / Pickups / Pools / Smart Buyer Matching
-    if any(p in text for p in ["पूल", "pool", "पिकअप", "pickup", "कबाड़ी", "collector", "kabadi", "job", "जॉब", "buyer", "खरीदार", "पासपोर्ट", "passport", "रूट", "route"]):
+    if any(p in text for p in ["पूल", "pool", "पिकअप", "pickup", "कबाड़ी", "collector", "kabadi", "job", "जॉब", "buyer", "खरीदार"]):
         st.session_state.current_role = "COLLECTOR"
+        st.session_state.workspace_page = "DASHBOARD"
         st.session_state.show_settings = False
         st.session_state.show_search = False
-        return True, tr("Opened Collector Terminal (Pickups, Matching, Pooling & Passport).", "कबाड़ीवाला टर्मिनल (पिकअप, मिलान, पूलिंग व पासपोर्ट) खोल दिया गया है।")[0]
+        return True, tr("Opened Collector Terminal (Pickups, Matching & Pooling).", "कबाड़ीवाला टर्मिनल (पिकअप, मिलान व पूलिंग) खोल दिया गया है।")[0]
+
+    # 10b. Dedicated Workspaces (Route, Passport, Impact, AI Inspection, Transactions)
+    if any(p in text for p in ["रूट", "route", "map", "मैप"]):
+        st.session_state.workspace_page = "ROUTE_PLANNING"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened Route Planning workspace.", "रूट प्लानिंग कार्यक्षेत्र खोला गया।")[0]
+    if any(p in text for p in ["पासपोर्ट", "passport", "बिल", "bill", "रसीद", "receipt"]):
+        st.session_state.workspace_page = "WASTE_PASSPORTS"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened Waste Passports & Bills workspace.", "वेस्ट पासपोर्ट व बिल कार्यक्षेत्र खोला गया।")[0]
+    if any(p in text for p in ["प्रभाव", "impact", "greenledger", "पर्यावरण"]):
+        st.session_state.workspace_page = "IMPACT"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened Environmental Impact workspace.", "पर्यावरणीय प्रभाव कार्यक्षेत्र खोला गया।")[0]
+    if any(p in text for p in ["लेन-देन", "transaction", "trustweigh", "ledger", "खाता"]):
+        st.session_state.workspace_page = "TRANSACTIONS"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened Transactions Ledger workspace.", "लेन-देन खाता कार्यक्षेत्र खोला गया।")[0]
+    if any(p in text for p in ["निरीक्षण", "inspect", "vision", "scrapvision"]):
+        st.session_state.workspace_page = "AI_INSPECTION"
+        st.session_state.show_settings = False
+        st.session_state.show_search = False
+        return True, tr("Opened AI Inspection workspace.", "एआई निरीक्षण कार्यक्षेत्र खोला गया।")[0]
 
     # 11. Commercial Business Dashboard
     if any(p in text for p in ["बिजनेस", "व्यापार", "वाणिज्यिक", "business", "commercial", "bulk", "बल्क"]):
         st.session_state.current_role = "BUSINESS"
+        st.session_state.workspace_page = "DASHBOARD"
         st.session_state.show_settings = False
         st.session_state.show_search = False
         return True, tr("Opened Commercial Business Dashboard.", "वाणिज्यिक बिजनेस डैशबोर्ड खोल दिया गया है।")[0]
@@ -1215,6 +1572,7 @@ def parse_and_execute_voice_command(raw_text: str):
     # 12. Recycler Mill Portal
     if any(p in text for p in ["रीसाइक्लर", "कारखाना", "मिल", "recycler", "mill", "factory", "weighbridge", "वेजब्रिज"]):
         st.session_state.current_role = "RECYCLER"
+        st.session_state.workspace_page = "DASHBOARD"
         st.session_state.show_settings = False
         st.session_state.show_search = False
         return True, tr("Opened Recycler Facility Portal.", "रीसाइक्लिंग कारखाना पोर्टल खोल दिया गया है।")[0]
@@ -1222,12 +1580,14 @@ def parse_and_execute_voice_command(raw_text: str):
     # 13. Admin / KYC Console
     if any(p in text for p in ["एडमिन", "प्रशासक", "admin", "kyc", "केवाईसी", "audit", "ऑडिट", "database", "डेटाबेस"]):
         st.session_state.current_role = "ADMIN"
+        st.session_state.workspace_page = "DASHBOARD"
         st.session_state.show_settings = False
         st.session_state.show_search = False
         return True, tr("Opened Administrator Console.", "एडमिन कंसोल खोल दिया गया है।")[0]
 
     # 14. Show current Dashboard (close drawers)
     if any(p in text for p in ["डैशबोर्ड", "dashboard", "मुख्य पेज", "main page", "close", "बंद करो"]):
+        st.session_state.workspace_page = "DASHBOARD"
         st.session_state.show_settings = False
         st.session_state.show_search = False
         st.session_state.show_notifications = False
@@ -1721,84 +2081,452 @@ def login_as(role_key):
     st.session_state.current_role = acc["role"]
     st.session_state.user_name = acc["name"]
     st.session_state.user_email = acc["email"]
+    # Queue safe 2-way widget sync applied BEFORE widgets instantiate on rerun
+    st.session_state["pending_role_sync"] = acc["role"]
+
+def _plotly_theme_layout(fig, title_txt=""):
+    is_light_t = (st.session_state.get("theme", "light") == "light")
+    fg = "#0B2B1F" if is_light_t else "#ECFDF5"
+    muted = "#374151" if is_light_t else "#CBD5E1"
+    grid_col = "#E2EAE6" if is_light_t else "rgba(255,255,255,0.08)"
+    fig.update_layout(
+        template="plotly_white" if is_light_t else "plotly_dark",
+        title=dict(text=title_txt, font=dict(color=fg, size=15)),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=muted, family="Plus Jakarta Sans, sans-serif", size=12),
+        xaxis=dict(color=muted, title_font=dict(color=fg), tickfont=dict(color=muted), gridcolor=grid_col),
+        yaxis=dict(color=muted, title_font=dict(color=fg), tickfont=dict(color=muted), gridcolor=grid_col),
+        margin=dict(l=16, r=16, t=46 if title_txt else 16, b=20),
+        legend=dict(orientation="h", yanchor="bottom", y=-0.28, xanchor="center", x=0.5, font=dict(color=muted)),
+    )
+    return fig
+
+
+def render_market_rates_workspace():
+    is_hi_local = (st.session_state.get("lang", "en") == "hi")
+    st.markdown(f"### {tr('ScrapRate — Live Market Rates & Benchmark Index', 'स्क्रैपरेट — लाइव मंडी व खरीद दरें')[0]}")
+    st.caption(tr("Live wholesale benchmarks synced with Admin Rate Editor and Recycler Portal offers (demo session data).", "एडमिन दर संपादक और रीसाइक्लर ऑफर से जुड़ी लाइव दरें (डेमो सेशन डेटा)।")[0])
+
+    cats_df = pd.DataFrame([
+        {
+            "Category": c["hindi"] if is_hi_local else c["name"],
+            "Benchmark (₹/kg)": float(c["rate"]),
+            "Min (₹/kg)": float(c["min"]),
+            "Max (₹/kg)": float(c["max"]),
+            "CO₂ Saved (kg/kg)": float(c["co2"]),
+        }
+        for c in st.session_state.categories
+    ])
+
+    mc1, mc2 = st.columns([1.15, 1], gap="large")
+    with mc1:
+        with st.container(border=True):
+            fig_rates = px.bar(
+                cats_df,
+                x="Category",
+                y="Benchmark (₹/kg)",
+                color="Benchmark (₹/kg)",
+                color_continuous_scale=["#A7F3D0", "#10B981", "#064E3B"],
+            )
+            _plotly_theme_layout(fig_rates, tr("Live Benchmark Rates (₹/kg)", "लाइव बेंचमार्क दरें (₹/किग्रा)")[0])
+            fig_rates.update_coloraxes(showscale=False)
+            st.plotly_chart(fig_rates, width="stretch")
+    with mc2:
+        with st.container(border=True):
+            st.markdown(f"##### {tr('Category Rate Table', 'श्रेणी दर तालिका')[0]}")
+            st.dataframe(cats_df, hide_index=True, width="stretch")
+
+    st.markdown(f"##### {tr('Live Recycler Facility Buying Offers', 'लाइव रीसाइक्लिंग कारखाना खरीद ऑफर')[0]}")
+    offers_display_df = pd.DataFrame([
+        {
+            "Mill / Buyer": o.get("mill", ""),
+            "Category": o.get("cat", ""),
+            "Rate (₹/kg)": o.get("rate", 0.0),
+            "Min Lot (kg)": o.get("min_lot", 0),
+            "Location": o.get("location", ""),
+        }
+        for o in st.session_state.recycler_offers
+    ])
+    st.dataframe(offers_display_df, hide_index=True, width="stretch")
+
+
+def render_environmental_impact_workspace():
+    st.markdown(f"### {tr('GreenLedger — Environmental Impact Overview', 'ग्रीनलेजर — पर्यावरणीय प्रभाव विवरण')[0]}")
+    st.caption(tr("Calculated dynamically from live session pickups, pooling consignments, and weighbridge slips (simulated/demo session metrics).", "सक्रिय पिकअप, पूलिंग और वेजब्रिज पर्चियों से वास्तविक गणना (डेमो सेशन अनुमान)।")[0])
+
+    all_p = st.session_state.pickups
+    comp_p = [p for p in all_p if p["status"] == "COMPLETED"]
+    slips = st.session_state.get("weighbridge_slips", [])
+    total_kg = sum(float(p["est_weight"]) for p in comp_p) + sum(float(s["Net Weight (kg)"]) for s in slips)
+    active_kg = sum(float(p["est_weight"]) for p in all_p if p["status"] in ("OPEN", "ACCEPTED"))
+    pooled_kg = sum(float(p["pledged"]) for p in st.session_state.pools_data)
+    diverted_kg = total_kg + pooled_kg
+    co2_kg = round(diverted_kg * 1.45, 1)
+    trees_eq = round(co2_kg / 21.77, 1)
+
+    ik1, ik2, ik3, ik4 = st.columns(4)
+    with ik1:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{diverted_kg:,.1f} kg</div><div class="kpi-lbl">{tr_span("Recycled + Pooled Material", "पुनर्चक्रित + पूल सामग्री")}</div></div>', unsafe_allow_html=True)
+    with ik2:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{co2_kg:,.1f} kg</div><div class="kpi-lbl">{tr_span("Est. CO₂e Prevented", "अनुमानित CO₂e बचत")}</div></div>', unsafe_allow_html=True)
+    with ik3:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{trees_eq:,.1f}</div><div class="kpi-lbl">{tr_span("Annual Tree Equivalents", "वार्षिक पेड़ समतुल्य")}</div></div>', unsafe_allow_html=True)
+    with ik4:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{active_kg:,.1f} kg</div><div class="kpi-lbl">{tr_span("In-Progress Pipeline", "प्रक्रिया में सामग्री")}</div></div>', unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    ec1, ec2 = st.columns(2, gap="large")
+    with ec1:
+        with st.container(border=True):
+            status_counts = {}
+            for p in all_p:
+                status_counts[p["status"]] = status_counts.get(p["status"], 0) + float(p["est_weight"])
+            s_df = pd.DataFrame([{"Status": k, "Weight (kg)": v} for k, v in status_counts.items()]) if status_counts else pd.DataFrame([{"Status": "NONE", "Weight (kg)": 0}])
+            fig_s = px.bar(s_df, x="Status", y="Weight (kg)", color="Status", color_discrete_sequence=["#10B981", "#064E3B", "#34D399", "#F59E0B"])
+            _plotly_theme_layout(fig_s, tr("Pickup Tonnage by Status (kg)", "स्थिति के अनुसार वजन (किग्रा)")[0])
+            st.plotly_chart(fig_s, width="stretch")
+    with ec2:
+        with st.container(border=True):
+            mat_totals = {}
+            for p in all_p:
+                label = str(p["materials"]).split("(")[0].strip()[:24]
+                mat_totals[label] = mat_totals.get(label, 0) + float(p["est_weight"])
+            m_df = pd.DataFrame([{"Material": k, "Weight (kg)": v} for k, v in mat_totals.items()]) if mat_totals else pd.DataFrame([{"Material": "None", "Weight (kg)": 1}])
+            fig_d = px.pie(m_df, names="Material", values="Weight (kg)", hole=0.55, color_discrete_sequence=["#059669", "#10B981", "#064E3B", "#34D399", "#6EE7B7", "#F59E0B"])
+            _plotly_theme_layout(fig_d, tr("Material Distribution (Live Requests)", "सामग्री वितरण (लाइव अनुरोध)")[0])
+            st.plotly_chart(fig_d, width="stretch")
+
+
+def render_transactions_workspace():
+    st.markdown(f"### {tr('TrustWeigh — Transaction & Settlement Ledger', 'ट्रस्टवे — लेन-देन व भुगतान खाता')[0]}")
+    st.caption(tr("Unified view of pickup settlements, official bills, and recycler weighbridge slips (in-memory demo ledger).", "पिकअप भुगतान, आधिकारिक बिल और रीसाइक्लर वेजब्रिज पर्चियों का एकीकृत खाता।")[0])
+
+    all_p = st.session_state.pickups
+    comp_p = [p for p in all_p if p["status"] == "COMPLETED"]
+    slips = st.session_state.get("weighbridge_slips", [])
+    settled_val = sum(float(p["est_val"]) for p in comp_p) + sum(float(s["Settlement (₹)"]) for s in slips)
+    pending_val = sum(float(p["est_val"]) for p in all_p if p["status"] in ("OPEN", "ACCEPTED"))
+
+    tk1, tk2, tk3, tk4 = st.columns(4)
+    with tk1:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹{settled_val:,.2f}</div><div class="kpi-lbl">{tr_span("Total Settled Value", "कुल निपटाया गया मूल्य")}</div></div>', unsafe_allow_html=True)
+    with tk2:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">₹{pending_val:,.2f}</div><div class="kpi-lbl">{tr_span("Pending Pipeline Value", "लंबित पाइपलाइन मूल्य")}</div></div>', unsafe_allow_html=True)
+    with tk3:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(comp_p)}</div><div class="kpi-lbl">{tr_span("Completed Pickups", "पूर्ण पिकअप")}</div></div>', unsafe_allow_html=True)
+    with tk4:
+        st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(slips)}</div><div class="kpi-lbl">{tr_span("Weighbridge Slips", "वेजब्रिज पर्चियां")}</div></div>', unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    tx_rows = [
+        {
+            "Order / Slip": p["id"],
+            "Receipt #": p.get("receipt_number", "Pending"),
+            "Party": p["user"],
+            "Collector": p.get("assigned_collector") or "Unassigned",
+            "Material": p["materials"],
+            "Weight (kg)": p["est_weight"],
+            "Amount (₹)": p["est_val"],
+            "Status": p["status"],
+        }
+        for p in reversed(all_p)
+    ]
+    st.dataframe(pd.DataFrame(tx_rows), hide_index=True, width="stretch")
+
+    if slips:
+        st.markdown(f"##### {tr('Recycler Weighbridge Intake Slips', 'रीसाइक्लर वेजब्रिज पर्चियां')[0]}")
+        st.dataframe(pd.DataFrame(slips), hide_index=True, width="stretch")
+
+
+def render_waste_passports_workspace():
+    st.markdown(f"### {tr('Waste Passport — Traceability & Official Bills', 'वेस्ट पासपोर्ट — ट्रैसेबिलिटी व आधिकारिक बिल')[0]}")
+    st.caption(tr("SHA-256 tamper-evident receipts generated automatically once a collector completes pickup.", "कबाड़ीवाले द्वारा पिकअप पूरा करने के बाद स्वतः जारी SHA-256 रसीदें।")[0])
+
+    comp_all = [p for p in st.session_state.pickups if p["status"] == "COMPLETED"]
+    if comp_all:
+        for p in reversed(comp_all):
+            r_no = p.get("receipt_number", f"RCP-{p['id']}")
+            r_hash = p.get("receipt_hash", "Demo Record")
+            col_name = p.get("assigned_collector") or "Verified Collector"
+            g_wt = p.get("gross_weight", p["est_weight"])
+            t_wt = p.get("tare_weight", 0.0)
+            n_wt = p["est_weight"]
+            settled_rate = p.get("agreed_rate", round(p["est_val"] / n_wt, 2) if n_wt > 0 else 0.0)
+            comp_time = p.get("completed_at") or p.get("created_at", "")
+            st.markdown(f"""<div class="receipt-container" style="margin-bottom:16px;">
+<div class="receipt-header">
+<span style="font-size:1.15rem; font-weight:800; color:#34D399;">SCRAPSETU DIGITAL WASTE PASSPORT & OFFICIAL BILL</span><br>
+<span>{html.escape(str(r_no))} • {html.escape(str(p['id']))} • {html.escape(str(comp_time))}</span>
+</div>
+<div class="receipt-row"><span>{tr("Citizen / Generator:", "ग्राहक:")[0]}</span><span>{html.escape(str(p['user']))}</span></div>
+<div class="receipt-row"><span>{tr("Collector:", "कबाड़ीवाला:")[0]}</span><span>{html.escape(str(col_name))}</span></div>
+<div class="receipt-row"><span>{tr("Material:", "सामग्री:")[0]}</span><span>{html.escape(str(p['materials']))}</span></div>
+<div class="receipt-row"><span>{tr("Gross / Tare / Net Weight:", "सकल / खाली / शुद्ध वजन:")[0]}</span><span>{g_wt:.2f} / {t_wt:.2f} / {n_wt:.2f} kg</span></div>
+<div class="receipt-row"><span>{tr("Settled Rate:", "तयशुदा दर:")[0]}</span><span>₹{settled_rate:,.2f} / kg</span></div>
+<div class="receipt-total"><span>{tr("Total Paid:", "कुल भुगतान:")[0]}</span><span>₹{p['est_val']:,.2f}</span></div>
+<div style="font-size:0.74rem; word-break:break-all; color:#A7F3D0; margin-top:6px;">SHA-256 Seal: {html.escape(str(r_hash))}</div>
+</div>""", unsafe_allow_html=True)
+    else:
+        st.info(tr("No completed pickup bills yet. Accept and complete a pickup in the Collector portal to generate a live Waste Passport.", "अभी कोई पूर्ण पिकअप बिल नहीं है। लाइव पासपोर्ट बनाने के लिए कलेक्टर पोर्टल में पिकअप पूरा करें।")[0])
+
+
+def render_route_planning_workspace():
+    st.markdown(f"### {tr('EcoRoute — Smart Route Planning & Google Maps', 'इको-रूट — स्मार्ट रूट प्लानिंग व Google Maps')[0]}")
+    st.caption(tr("All live OPEN and ACCEPTED pickup stops plotted with direct Google Maps navigation.", "सभी सक्रिय पिकअप स्टॉप्स सीधे Google Maps नेविगेशन के साथ।")[0])
+
+    active_stops = [p for p in st.session_state.pickups if p["status"] in ("OPEN", "ACCEPTED")]
+    plant_dest = "Okhla Phase 3 Industrial Area, New Delhi"
+    plant_coords = [28.5355, 77.2728]
+
+    if active_stops:
+        waypoints = [p.get("area", "") for p in active_stops if p.get("area")]
+        st.link_button(
+            tr(f"Open Full {len(active_stops)}-Stop Route in Google Maps", f"पूरा {len(active_stops)}-स्टॉप रूट Google Maps में खोलें")[0],
+            url=gmaps_directions_url(plant_dest, waypoints=waypoints[:8]),
+            type="primary",
+            width="stretch",
+        )
+        route_pts = []
+        c_lat = sum(float(p.get("lat", 28.55)) for p in active_stops) / len(active_stops)
+        c_lng = sum(float(p.get("lng", 77.23)) for p in active_stops) / len(active_stops)
+        m_ws = folium.Map(location=[c_lat, c_lng], zoom_start=12)
+        for idx_s, stop in enumerate(active_stops, 1):
+            s_lat = float(stop.get("lat", 28.55))
+            s_lng = float(stop.get("lng", 77.23))
+            route_pts.append([s_lat, s_lng])
+            folium.Marker([s_lat, s_lng], tooltip=f"Stop {idx_s}: {stop['id']} — {stop.get('area', '')}", icon=folium.Icon(color="blue" if stop["status"] == "ACCEPTED" else "green", icon="map-marker", prefix="fa")).add_to(m_ws)
+            sc1, sc2 = st.columns([3, 1])
+            with sc1:
+                st.markdown(f"**Stop {idx_s} ({stop['id']} • {stop['status']}):** {stop.get('area', 'N/A')} — *{stop['materials']}*")
+            with sc2:
+                st.link_button(tr("Directions", "रास्ता")[0], url=gmaps_directions_url(stop.get("area", ""), s_lat, s_lng), width="stretch")
+        route_pts.append(plant_coords)
+        folium.Marker(plant_coords, tooltip=f"Final Stop: {plant_dest}", icon=folium.Icon(color="red", icon="flag")).add_to(m_ws)
+        folium.PolyLine(route_pts, color="#059669", weight=4, opacity=0.9).add_to(m_ws)
+        st_folium(m_ws, height=360, use_container_width=True, key="ws_ecoroute_map")
+    else:
+        st.info(tr("No open or accepted pickups to route right now.", "रूट के लिए अभी कोई सक्रिय पिकअप नहीं है।")[0])
+
+
+def render_ai_inspection_workspace():
+    st.markdown(f"### {tr('ScrapVision — Standalone AI Material Inspector', 'स्क्रैपविजन — स्वतंत्र AI सामग्री निरीक्षक')[0]}")
+    st.caption(tr("Powered by live Gemini Vision (gemini-3.5-flash-lite). Detects real material, flags non-scrap/mismatches, and estimates approx weight.", "लाइव Gemini Vision द्वारा संचालित। असली सामग्री पहचानें व अनुमानित वजन पाएं।")[0])
+
+    _live_r = {c["id"]: float(c["rate"]) for c in st.session_state.categories}
+    ws_cats = [
+        ("plastic", tr("Plastics (PET / HDPE)", "प्लास्टिक")[0]),
+        ("metal", tr("Metals & Alloys", "धातु व लोहा")[0]),
+        ("paper", tr("Paper & Cardboard", "कागज़ और गत्ता")[0]),
+        ("ewaste", tr("E-Waste & Electronics", "ई-कचरा")[0]),
+        ("glass", tr("Glass Containers", "कांच की बोतलें")[0]),
+        ("rubber", tr("Rubber & Tyres", "रबर व टायर")[0]),
+        ("others", tr("Mixed Recyclables", "मिश्रित सूखा कचरा")[0]),
+    ]
+    c_left, c_right = st.columns([1, 1], gap="large")
+    with c_left:
+        with st.container(border=True):
+            sel_i = st.selectbox(tr("Expected Category:", "अपेक्षित श्रेणी:")[0], list(range(len(ws_cats))), format_func=lambda i: ws_cats[i][1], key="ws_ai_cat")
+            cat_id, cat_lbl = ws_cats[sel_i]
+            ws_mode = st.radio(tr("Input Source:", "इनपुट स्रोत:")[0], [tr("Upload Photo", "फोटो अपलोड")[0], tr("Camera Snapshot", "कैमरा फोटो")[0]], horizontal=True, key="ws_ai_mode")
+            ws_img = st.file_uploader(tr("Upload Scrap Photo", "स्क्रैप फोटो अपलोड करें")[0], type=["jpg", "jpeg", "png", "webp"], key="ws_ai_file") if ws_mode == tr("Upload Photo", "फोटो अपलोड")[0] else st.camera_input(tr("Capture Scrap Photo", "स्क्रैप फोटो लें")[0], key="ws_ai_cam")
+            if ws_img is not None:
+                st.image(ws_img, caption=tr("Submitted for Gemini Vision Inspection", "निरीक्षण के लिए प्रस्तुत")[0], width="stretch")
+    with c_right:
+        with st.container(border=True):
+            if ws_img is None:
+                st.info(tr("Upload or capture a scrap photo on the left to inspect material, approx weight, and market valuation.", "सामग्री, अनुमानित वजन व बाजार दर देखने के लिए बाईं ओर फोटो अपलोड या कैप्चर करें।")[0])
+            else:
+                raw_b = ws_img.getvalue()
+                ck = f"ws:{hashlib.sha256(raw_b).hexdigest()}:{cat_id}"
+                if "gemini_vision_cache" not in st.session_state:
+                    st.session_state["gemini_vision_cache"] = {}
+                if ck in st.session_state["gemini_vision_cache"]:
+                    g_r, g_e = st.session_state["gemini_vision_cache"][ck]
+                else:
+                    with st.spinner(tr("Analyzing photo with Gemini Vision...", "Gemini Vision से फोटो जांच हो रही है...")[0]):
+                        g_r, g_e = inspect_scrap_with_gemini(raw_b, cat_id, cat_lbl)
+                    if g_r is not None:
+                        st.session_state["gemini_vision_cache"][ck] = (g_r, None)
+                if g_e == "NO_API_KEY":
+                    st.warning(tr("GEMINI_API_KEY is not configured in Secrets/environment.", "GEMINI_API_KEY सेट नहीं है।")[0])
+                elif g_e or g_r is None:
+                    st.warning(str(g_e or "Vision error"))
+                elif not g_r.get("is_recyclable_scrap"):
+                    st.error(tr(f"No Recyclable Scrap Detected: {g_r.get('detected_item')}", f"कोई कबाड़ नहीं मिला: {g_r.get('detected_item_hi')}")[0])
+                    st.write(g_r.get("observation_hi") if st.session_state.lang == "hi" else g_r.get("observation_en"))
+                else:
+                    is_hi_ws = (st.session_state.lang == "hi")
+                    det_name = g_r.get("detected_item_hi") if is_hi_ws else g_r.get("detected_item")
+                    wt_mid = float(g_r.get("approx_weight_kg", 0.0))
+                    wt_mn = float(g_r.get("approx_weight_min_kg", 0.0))
+                    wt_mx = float(g_r.get("approx_weight_max_kg", 0.0))
+                    rt = float(g_r.get("estimated_rate_inr_per_kg", _live_r.get(cat_id, 20.0)))
+                    st.success(f"**{det_name}** — `{g_r.get('confidence_pct', 0)}%`")
+                    st.write(g_r.get("observation_hi") if is_hi_ws else g_r.get("observation_en"))
+                    m1, m2 = st.columns(2)
+                    m1.metric(tr("Approx Weight", "अनुमानित वजन")[0], f"~{wt_mid:.1f} kg", delta=f"approx (~{wt_mn:.1f}–{wt_mx:.1f} kg)")
+                    m2.metric(tr("Est. Payout (approx)", "अनुमानित राशि (लगभग)")[0], f"~₹{wt_mid * rt:,.0f}", delta=f"@ ₹{rt:.1f}/kg")
+                    st.caption(g_r.get("weight_reasoning_hi") if is_hi_ws else g_r.get("weight_reasoning_en"))
+                    st.markdown(f":red[**{tr('This is a guess weight original weight will be calculated by collector', 'यह अनुमानित (गेस) वजन है, असली वजन कबाड़ीवाले (कलेक्टर) द्वारा कांटे पर तौला जाएगा')[0]}**]")
+                    if st.button(tr("Book Pickup in Household Portal", "घरेलू पोर्टल में पिकअप बुक करें")[0], type="primary", width="stretch", key="ws_ai_to_hh"):
+                        st.session_state.current_role = "HOUSEHOLD"
+                        st.session_state.workspace_page = "DASHBOARD"
+                        st.rerun()
+
 
 # =============================================================
-# SCENARIO A: AUTHENTICATION GATEWAY (LOGIN & DYNAMIC REGISTER)
+# SCENARIO A: PUBLIC LANDING PAGE, LOGIN, REGISTER & 5-ROLE SELECTOR
 # =============================================================
 if not st.session_state.is_logged_in:
+    pub_page = st.session_state.get("public_page", "HOME")
+    is_hi = (st.session_state.get("lang", "en") == "hi")
+    is_light = (st.session_state.get("theme", "light") == "light")
+
     with st.sidebar:
-        st.markdown("### " + tr("Language Selection", "भाषा चयन")[0])
-        l_opt = st.radio(
-            tr("Preferred Language", "पसंदीदा भाषा")[0],
-            ["English", "हिंदी"],
-            index=0 if st.session_state.lang == "en" else 1,
-            horizontal=True,
-            help=tr("Hover for Hindi translation", "अंग्रेजी अनुवाद हेतु कर्सर लाएं")[0]
-        )
-        new_l = "en" if l_opt == "English" else "hi"
-        if new_l != st.session_state.lang:
-            st.session_state.lang = new_l
-            st.rerun()
+        st.markdown("## ScrapSetu")
+        st.caption(tr("Circular Intelligence Platform", "सर्कुलर इंटेलिजेंस प्लेटफॉर्म")[0])
+        st.divider()
+
+        pub_nav_items = [
+            ("HOME", tr("Home", "होम")[0]),
+            ("LOGIN", tr("Sign In", "लॉग इन")[0]),
+            ("REGISTER", tr("Create Account", "नया खाता बनाएं")[0]),
+            ("ROLES", tr("5-Role Portals", "5-भूमिका पोर्टल")[0]),
+            ("RATES", tr("Market Rates", "मंडी दरें")[0]),
+            ("IMPACT", tr("Environmental Impact", "पर्यावरणीय प्रभाव")[0]),
+        ]
+        for p_key, p_lbl in pub_nav_items:
+            if st.button(p_lbl, key=f"pub_nav_{p_key}", type="primary" if pub_page == p_key else "secondary", width="stretch"):
+                st.session_state.public_page = p_key
+                st.rerun()
 
         st.divider()
-        st.markdown("### " + tr("Live Demo Fast-Track", "त्वरित लाइव डेमो")[0])
-        st.caption(tr("One-click instant login to any role dashboard:", "किसी भी भूमिका डैशबोर्ड में एक क्लिक से लॉगिन करें:")[0])
-        if st.button(tr("Admin Console", "एडमिन कंसोल")[0], type="primary", width="stretch", help=tr("1-क्लिक एडमिन कंसोल", "1-Click Admin Console")[0]):
-            login_as("ADMIN")
-            st.rerun()
-        if st.button(tr("Household Portal", "घरेलू पोर्टल")[0], width="stretch", help=tr("घरेलू रीसाइक्लिंग पोर्टल", "Household Recycling Portal")[0]):
-            login_as("HOUSEHOLD")
-            st.rerun()
-        if st.button(tr("Collector Terminal", "कबाड़ीवाला टर्मिनल")[0], width="stretch", help=tr("कबाड़ीवाला जॉब टर्मिनल", "Kabadiwala Terminal")[0]):
-            login_as("COLLECTOR")
-            st.rerun()
-        if st.button(tr("Commercial Business", "कमर्शियल बिजनेस")[0], width="stretch", help=tr("वाणिज्यिक थोक अपशिष्ट", "Commercial Bulk Waste")[0]):
-            login_as("BUSINESS")
-            st.rerun()
-        if st.button(tr("Recycler Mill", "रीसाइक्लिंग मिल")[0], width="stretch", help=tr("रीसाइक्लिंग कारखाना पोर्टल", "Recycling Factory Portal")[0]):
-            login_as("RECYCLER")
-            st.rerun()
+        sb_c1, sb_c2 = st.columns(2)
+        with sb_c1:
+            if st.button("हिंदी" if not is_hi else "EN", key="pub_sb_lang", width="stretch"):
+                set_language("hi" if not is_hi else "en")
+                st.rerun()
+        with sb_c2:
+            if st.button("Dark" if is_light else "Light", key="pub_sb_theme", width="stretch"):
+                set_theme("dark" if is_light else "light")
+                st.rerun()
 
-    # Luxury Hero Banner
-    hero_title, hero_title_alt = tr("ScrapSetu", "स्क्रैपसेतु")
-    hero_sub, hero_sub_alt = tr("ScrapSetu Circular Intelligence", "स्क्रैपसेतु चक्रीय अर्थव्यवस्था")
-    hero_tag, hero_tag_alt = tr("Verified CPCB EPR Network • 3-Point Biometric KYC • 100% Digital UPI", "सत्यापित सीपीसीबी नेटवर्क • 3-बिंदु बायोमेट्रिक सत्यापन • 100% डिजिटल यूपीआई")
+    # Compact Top Public Navbar
+    pn1, pn2, pn3, pn4, pn5, pn6 = st.columns([2.2, 0.9, 0.9, 0.9, 0.9, 1.0])
+    with pn1:
+        st.markdown("<span style='font-size:1.4rem; font-weight:900; letter-spacing:-0.03em;'>ScrapSetu</span>", unsafe_allow_html=True)
+    with pn2:
+        if st.button(tr("Home", "होम")[0], key="tnav_home", width="stretch"):
+            st.session_state.public_page = "HOME"; st.rerun()
+    with pn3:
+        if st.button(tr("Rates", "दरें")[0], key="tnav_rates", width="stretch"):
+            st.session_state.public_page = "RATES"; st.rerun()
+    with pn4:
+        if st.button(tr("Impact", "प्रभाव")[0], key="tnav_imp", width="stretch"):
+            st.session_state.public_page = "IMPACT"; st.rerun()
+    with pn5:
+        if st.button(tr("Login", "लॉग इन")[0], key="tnav_login", width="stretch"):
+            st.session_state.public_page = "LOGIN"; st.rerun()
+    with pn6:
+        if st.button(tr("Get Started", "शुरू करें")[0], key="tnav_reg", type="primary", width="stretch"):
+            st.session_state.public_page = "ROLES"; st.rerun()
 
-    st.markdown(f"""
-    <div style="background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.18) 0%, rgba(11, 21, 16, 0.95) 75%); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 1.5rem; padding: 2.2rem 1.5rem 1.8rem 1.5rem; text-align: center; margin-bottom: 1.5rem; box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(16, 185, 129, 0.25);">
-        <div style="display:inline-flex; align-items:center; justify-content:center; width:64px; height:64px; border-radius:50%; background:rgba(16, 185, 129, 0.15); border:1px solid #10B981; margin-bottom:0.8rem; box-shadow:0 0 25px rgba(16, 185, 129, 0.35);">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                <line x1="12" y1="22.08" x2="12" y2="12"></line>
-            </svg>
-        </div>
-        <h1 style="color:#F4FDF8; font-weight:900; font-size:2.8rem; margin:0 0 0.3rem 0; letter-spacing:-0.03em; text-shadow:0 0 25px rgba(16, 185, 129, 0.35);">
-            {hero_title}
-        </h1>
-        <p style="color:#6EE7B7; font-size:1.05rem; font-weight:600; margin:0 0 0.8rem 0; letter-spacing:0.02em;">
-            {tr_span(hero_sub, hero_sub_alt)}
-        </p>
-        <div style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.3); padding:0.35rem 1rem; border-radius:9999px; font-size:0.8rem; color:#A7F3D0;">
-            <span style="color:#10B981;">●</span> {tr_span(hero_tag, hero_tag_alt)}
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.divider()
 
-    t1, t2, t3, t4 = st.columns(4)
-    with t1:
-        st.markdown(f'''<div class="kpi-card"><div class="kpi-val">2,845.9 MT</div><div class="kpi-lbl">{tr_span("Landfill Diversion", "लैंडफिल से बचाया कचरा")}</div><div style="font-size:0.75rem; color:#34D399; margin-top:5px; font-weight:700;">{tr_span("↑ Audited CPCB", "↑ सीपीसीबी द्वारा प्रमाणित")}</div></div>''', unsafe_allow_html=True)
-    with t2:
-        st.markdown(f'''<div class="kpi-card"><div class="kpi-val">4,268 MT</div><div class="kpi-lbl">{tr_span("CO₂e Avoided", "बचाया गया कार्बन उत्सर्जन")}</div><div style="font-size:0.75rem; color:#34D399; margin-top:5px; font-weight:700;">{tr_span("↑ IPCC Model", "↑ आईपीसीसी गणना मॉडल")}</div></div>''', unsafe_allow_html=True)
-    with t3:
-        st.markdown(f'''<div class="kpi-card"><div class="kpi-val">1,420 Active</div><div class="kpi-lbl">{tr_span("Certified Kabadiwalas", "सत्यापित कबाड़ीवाले")}</div><div style="font-size:0.75rem; color:#34D399; margin-top:5px; font-weight:700;">{tr_span("↑ 3-Point KYC", "↑ 3-बिंदु पहचान सत्यापित")}</div></div>''', unsafe_allow_html=True)
-    with t4:
-        st.markdown(f'''<div class="kpi-card"><div class="kpi-val">₹5.49 Cr</div><div class="kpi-lbl">{tr_span("Direct Citizen Payouts", "नागरिकों को सीधा भुगतान")}</div><div style="font-size:0.75rem; color:#34D399; margin-top:5px; font-weight:700;">{tr_span("↑ 100% Digital UPI", "↑ 100% डिजिटल यूपीआई")}</div></div>''', unsafe_allow_html=True)
+    if pub_page == "RATES":
+        render_market_rates_workspace()
+        st.stop()
+    elif pub_page == "IMPACT":
+        render_environmental_impact_workspace()
+        st.stop()
+    elif pub_page == "ROLES":
+        st.markdown(f"## {tr('Choose Your ScrapSetu Portal', 'अपना स्क्रैपसेतु पोर्टल चुनें')[0]}")
+        st.caption(tr("Five dedicated workspaces connected by live session data. Select any role to enter immediately (demo mode):", "पांच समर्पित कार्यक्षेत्र, लाइव डेटा से जुड़े हुए। किसी भी भूमिका का चयन करें:")[0])
+        role_cards = [
+            ("HOUSEHOLD", "Household", "घरेलू नागरिक", "Book doorstep pickups, inspect scrap with live Gemini Vision, verify address on Google Maps, and download official bills after pickup."),
+            ("COLLECTOR", "Collector", "कबाड़ीवाला", "Accept nearby pickups, navigate via Google Maps & EcoRoute, match bulk buyers, join scrap pools, and issue SHA-256 receipts."),
+            ("BUSINESS", "Business", "वाणिज्यिक व्यवसाय", "Schedule heavy commercial dispatches that auto-create bulk pooling consignments and track EPR compliance summaries."),
+            ("RECYCLER", "Recycler Mill", "रीसाइक्लिंग मिल", "Publish live factory buying rates synced straight to Collector Buyer Matching and record weighbridge intake slips."),
+            ("ADMIN", "Admin Console", "एडमिन कंसोल", "Approve Collector 3-Point KYC, run live two-image Gemini Vision Aadhaar/DL face match, edit Mandi rates, and view audits."),
+        ]
+        rc_cols = st.columns(3)
+        for idx_r, (rk, r_en, r_hi, r_desc) in enumerate(role_cards):
+            with rc_cols[idx_r % 3]:
+                with st.container(border=True):
+                    st.markdown(f"#### {r_hi if is_hi else r_en}")
+                    st.caption(f"Role: `{rk}`")
+                    st.write(r_desc)
+                    if st.button(tr(f"Enter {r_en}", f"{r_hi} खोलें")[0], key=f"role_pick_{rk}", type="primary", width="stretch"):
+                        login_as(rk)
+                        st.session_state.workspace_page = "DASHBOARD"
+                        st.rerun()
+        st.stop()
+    elif pub_page == "HOME":
+        hc1, hc2 = st.columns([1.15, 1], gap="large")
+        with hc1:
+            st.markdown(f"""
+<div class="ss-hero">
+<span class="ss-badge">{tr("India's Digital Recycling Platform", "भारत का डिजिटल रीसाइक्लिंग प्लेटफॉर्म")[0]}</span>
+<h1 style="font-size:2.6rem; font-weight:900; line-height:1.12; margin:0 0 0.8rem 0;">{tr("Turning Waste into a Greener Tomorrow", "कचरे को हरित कल में बदलें")[0]}</h1>
+<p style="font-size:1rem; line-height:1.55; margin:0;">{tr("Connecting households, kabadiwalas, commercial businesses, and recycling mills with live Gemini AI inspection, smart buyer matching, collaborative scrap pooling, Google Maps routing, and SHA-256 waste passports.", "लाइव Gemini AI निरीक्षण, स्मार्ट खरीदार मिलान, सहयोगात्मक स्क्रैप पूलिंग, Google Maps रूटिंग और SHA-256 वेस्ट पासपोर्ट के साथ घरों, कबाड़ीवालों, व्यवसायों और रीसाइक्लर्स को जोड़ें।")[0]}</p>
+</div>
+""", unsafe_allow_html=True)
+            cta1, cta2, cta3 = st.columns(3)
+            with cta1:
+                if st.button(tr("Get Started", "शुरू करें")[0], key="hero_get_started", type="primary", width="stretch"):
+                    st.session_state.public_page = "REGISTER"; st.rerun()
+            with cta2:
+                if st.button(tr("Sign In", "लॉग इन")[0], key="hero_signin", width="stretch"):
+                    st.session_state.public_page = "LOGIN"; st.rerun()
+            with cta3:
+                if st.button(tr("5 Portals", "5 पोर्टल")[0], key="hero_roles", width="stretch"):
+                    st.session_state.public_page = "ROLES"; st.rerun()
+        with hc2:
+            st.markdown(
+                f'<img src="{HERO_IMG_URL}" alt="Recycling sorting and circular sustainability" '
+                f'style="width:100%; height:340px; object-fit:cover; border-radius:22px; border:1px solid #CFE3D8; box-shadow:0 12px 30px rgba(11,43,31,0.12); display:block;">',
+                unsafe_allow_html=True,
+            )
+
+        # REAL Live Platform Stats Strip (computed from actual session state, never fake numbers!)
+        live_orders_cnt = len(st.session_state.pickups)
+        live_pools_cnt = len(st.session_state.pools_data)
+        live_pooled_kg = sum(float(p["pledged"]) for p in st.session_state.pools_data)
+        live_co2 = round((sum(float(p["est_weight"]) for p in st.session_state.pickups if p["status"] == "COMPLETED") + live_pooled_kg) * 1.45, 1)
+        st.caption(tr("Live Session Metrics (Demo Environment — computed from actual app records):", "लाइव सेशन आंकड़े (डेमो एनवायरनमेंट — वास्तविक ऐप रिकॉर्ड से):")[0])
+        ls1, ls2, ls3, ls4 = st.columns(4)
+        ls1.markdown(f'<div class="kpi-card"><div class="kpi-val">{live_orders_cnt}</div><div class="kpi-lbl">{tr_span("Active / Completed Requests", "सक्रिय / पूर्ण अनुरोध")}</div></div>', unsafe_allow_html=True)
+        ls2.markdown(f'<div class="kpi-card"><div class="kpi-val">{live_pools_cnt}</div><div class="kpi-lbl">{tr_span("Bulk Pooling Consignments", "बल्क पूलिंग ग्रुप")}</div></div>', unsafe_allow_html=True)
+        ls3.markdown(f'<div class="kpi-card"><div class="kpi-val">{live_pooled_kg:,.0f} kg</div><div class="kpi-lbl">{tr_span("Material Pooled in Hub", "हब में एकत्र सामग्री")}</div></div>', unsafe_allow_html=True)
+        ls4.markdown(f'<div class="kpi-card"><div class="kpi-val">{live_co2:,.1f} kg</div><div class="kpi-lbl">{tr_span("Est. CO₂e Prevented", "अनुमानित CO₂e बचत")}</div></div>', unsafe_allow_html=True)
+
+        st.markdown(f"### {tr('Six Core Platform Modules', 'छह मुख्य प्लेटफॉर्म मॉड्यूल')[0]}")
+        feats = [
+            ("ScrapVision AI", tr("Real Gemini Vision material detection, non-scrap rejection, mismatch alert & approx weight disclaimer.", "असली Gemini Vision सामग्री पहचान, अमान्य जांच और अनुमानित वजन।")[0]),
+            ("EcoRoute Maps", tr("Dynamic pickup stops plotted on Folium with direct multi-stop Google Maps navigation.", "Folium मैप व सीधा मल्टी-स्टॉप Google Maps रास्ता।")[0]),
+            ("ScrapRate Live", tr("Wholesale benchmark rates synced between Admin and live Recycler buying offers.", "एडमिन और रीसाइक्लर ऑफर से जुड़ी लाइव मंडी दरें।")[0]),
+            ("Waste Passport", tr("Real downloadable official bills with SHA-256 seals created only after collector pickup.", "पिकअप के बाद जारी SHA-256 आधिकारिक बिल व पासपोर्ट।")[0]),
+            ("TrustWeigh Ledger", tr("Calibrated net-weight settlement forms, weighbridge slips & unified transaction logs.", "शुद्ध वजन निपटान, वेजब्रिज पर्ची व लेन-देन खाता।")[0]),
+            ("GreenLedger Impact", tr("Live environmental impact KPIs and material distribution analytics from session records.", "लाइव पर्यावरणीय प्रभाव व सामग्री वितरण चार्ट।")[0]),
+        ]
+        fc_cols = st.columns(3)
+        for i_f, (ftitle, fdesc) in enumerate(feats):
+            with fc_cols[i_f % 3]:
+                with st.container(border=True):
+                    st.markdown(f"**{ftitle}**")
+                    st.caption(fdesc)
+        st.stop()
 
     st.write("")
-    login_tab_title = tr("Sign In", "लॉग इन")[0]
-    reg_tab_title = tr("Create Account", "खाता बनाएं")[0]
-    auth_tab_login, auth_tab_register = st.tabs([login_tab_title, reg_tab_title])
+    if pub_page == "REGISTER":
+        st.markdown(f"## {tr('Create Your ScrapSetu Account', 'अपना स्क्रैपसेतु खाता बनाएं')[0]}")
+        st.caption(tr("3-Point KYC is required strictly for field Service Providers (Collectors). Households, Businesses & Recyclers register instantly.", "3-बिंदु केवाईसी केवल फील्ड सेवा प्रदाताओं (कबाड़ीवालों) के लिए अनिवार्य है।")[0])
+        auth_tab_register, auth_tab_login = st.tabs([tr("Create Account", "नया खाता बनाएं")[0], tr("Sign In", "लॉग इन")[0]])
+    else:
+        st.markdown(f"## {tr('Welcome Back to ScrapSetu', 'स्क्रैपसेतु में पुनः स्वागत है')[0]}")
+        st.caption(tr("Sign in to access your role portal, or use one-click demo access.", "अपने पोर्टल में प्रवेश करने के लिए साइन इन करें या त्वरित डेमो चुनें।")[0])
+        auth_tab_login, auth_tab_register = st.tabs([tr("Sign In", "लॉग इन")[0], tr("Create Account", "नया खाता बनाएं")[0]])
 
     with auth_tab_login:
         col_l1, col_l2, col_l3 = st.columns([1, 2, 1])
@@ -1979,8 +2707,69 @@ if not st.session_state.is_logged_in:
 
 
 # =============================================================
-# SCENARIO B: LOGGED-IN DEDICATED ROLE DASHBOARD
+# SCENARIO B: LOGGED-IN DEDICATED ROLE DASHBOARD + WORKSPACES
 # =============================================================
+
+is_hi = (st.session_state.get("lang", "en") == "hi")
+is_light = (st.session_state.get("theme", "light") == "light")
+ws_page = st.session_state.get("workspace_page", "DASHBOARD")
+
+# Apply queued role sync BEFORE instantiating either selectbox widget
+if st.session_state.get("pending_role_sync"):
+    _sync_r = st.session_state.pop("pending_role_sync")
+    st.session_state["sb_role_select"] = _sync_r
+    st.session_state["top_role_switcher"] = _sync_r
+
+# Consistent Deep Forest-Green Collapsible Sidebar across ALL 5 Portals
+with st.sidebar:
+    st.markdown("## ScrapSetu")
+    st.caption(f"{st.session_state.user_name} • `{st.session_state.current_role}`")
+    st.divider()
+
+    st.markdown(f"**{tr('Workspaces', 'कार्यक्षेत्र')[0]}**")
+    ws_nav_items = [
+        ("DASHBOARD", tr(f"{st.session_state.current_role.title()} Dashboard", f"{st.session_state.current_role} डैशबोर्ड")[0]),
+        ("AI_INSPECTION", tr("AI Inspection", "एआई निरीक्षण")[0]),
+        ("ROUTE_PLANNING", tr("Route Planning", "रूट प्लानिंग")[0]),
+        ("MARKET_RATES", tr("Market Rates", "मंडी दरें")[0]),
+        ("WASTE_PASSPORTS", tr("Waste Passports", "वेस्ट पासपोर्ट")[0]),
+        ("TRANSACTIONS", tr("Transactions", "लेन-देन")[0]),
+        ("IMPACT", tr("Environmental Impact", "पर्यावरणीय प्रभाव")[0]),
+    ]
+    for w_key, w_lbl in ws_nav_items:
+        if st.button(w_lbl, key=f"sb_ws_{w_key}", type="primary" if ws_page == w_key else "secondary", width="stretch"):
+            st.session_state.workspace_page = w_key
+            st.rerun()
+
+    st.divider()
+    st.markdown(f"**{tr('Switch Portal Role', 'पोर्टल भूमिका बदलें')[0]}**")
+    sb_role = st.selectbox(
+        tr("Active Role", "सक्रिय भूमिका")[0],
+        ["HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER", "ADMIN"],
+        index=["HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER", "ADMIN"].index(st.session_state.current_role),
+        key="sb_role_select",
+        label_visibility="collapsed",
+    )
+    if sb_role != st.session_state.current_role:
+        login_as(sb_role)
+        st.session_state.workspace_page = "DASHBOARD"
+        st.rerun()
+
+    sb_t1, sb_t2 = st.columns(2)
+    with sb_t1:
+        if st.button("हिंदी" if not is_hi else "EN", key="sb_lang_btn", width="stretch"):
+            set_language("hi" if not is_hi else "en")
+            st.rerun()
+    with sb_t2:
+        if st.button("Dark" if is_light else "Light", key="sb_theme_btn", width="stretch"):
+            set_theme("dark" if is_light else "light")
+            st.rerun()
+
+    if st.button(tr("Sign Out", "लॉग आउट")[0], key="sb_signout_btn", width="stretch"):
+        st.session_state.is_logged_in = False
+        st.session_state.public_page = "HOME"
+        st.session_state.workspace_page = "DASHBOARD"
+        st.rerun()
 
 # Strict Bilingual Top User Bar
 is_hi = (st.session_state.get("lang", "en") == "hi")
@@ -2058,6 +2847,7 @@ with t_col6:
     )
     if switch_to != st.session_state.current_role:
         login_as(switch_to)
+        st.session_state.workspace_page = "DASHBOARD"
         st.rerun()
 
 with t_col7:
@@ -2170,11 +2960,25 @@ if st.session_state.get("show_settings"):
 st.divider()
 
 current_role = st.session_state.current_role
+active_ws = st.session_state.get("workspace_page", "DASHBOARD")
 
+# Route to dedicated individual workspace when selected from sidebar
+if active_ws == "AI_INSPECTION":
+    render_ai_inspection_workspace()
+elif active_ws == "ROUTE_PLANNING":
+    render_route_planning_workspace()
+elif active_ws == "MARKET_RATES":
+    render_market_rates_workspace()
+elif active_ws == "WASTE_PASSPORTS":
+    render_waste_passports_workspace()
+elif active_ws == "TRANSACTIONS":
+    render_transactions_workspace()
+elif active_ws == "IMPACT":
+    render_environmental_impact_workspace()
 # =============================================================
 # 1. DEDICATED HOUSEHOLD DASHBOARD
 # =============================================================
-if current_role == "HOUSEHOLD":
+elif current_role == "HOUSEHOLD":
     h_title = tr(f"Household Recycling Dashboard — Welcome, {st.session_state.user_name}!", f"घरेलू रीसाइक्लिंग डैशबोर्ड — स्वागत है, {st.session_state.user_name}!")[0]
     st.subheader(h_title)
     st.caption(tr("Schedule zero-charge doorstep scrap pickups, identify materials & calculate weight via AI ScrapVision, and track verified collectors.", "मुफ़्त डोरस्टेप स्क्रैप पिकअप शेड्यूल करें, एआई स्क्रैप-विजन द्वारा सामग्री व वजन जांचें, और सत्यापित कबाड़ीवाले ट्रैक करें।")[0])
@@ -2608,23 +3412,23 @@ if current_role == "HOUSEHOLD":
                 """, unsafe_allow_html=True)
 
                 st.markdown(f"""
-                <div style="background:#062316; border:1px solid rgba(16, 185, 129, 0.3); border-radius:12px; padding:16px; margin-top:12px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <b style="color:#6EE7B7; font-size:0.95rem;">{tr("Automated Visual Inspection:", "स्वचालित दृश्य निरीक्षण:")[0]}</b>
-                        <span style="background:rgba(148, 163, 184, 0.15); color:#94A3B8; padding:2px 8px; border-radius:999px; font-weight:700; font-size:11px; border:1px solid rgba(148, 163, 184, 0.3);">
-                            {tr("Pending Image", "फोटो प्रतीक्षित")[0]}
-                        </span>
-                    </div>
-                    <hr style="margin:8px 0; border-color:rgba(16, 185, 129, 0.2);">
-                    <p style="color:#94A3B8; font-size:0.85rem; line-height:1.45; margin-bottom:8px;">
-                        {tr(f"Selected category: {selected_cat['name'][0]}. Gemini Vision identifies the actual object (even if it does not match your selected category or is not scrap) and returns an approx weight guess once a photo is provided.", f"चयनित श्रेणी: {selected_cat['name'][0]}। फोटो देने पर Gemini Vision वास्तविक वस्तु की पहचान करेगा और लगभग वजन का अनुमान देगा।")[0]}
-                    </p>
-                    <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.2); border-radius:8px; padding:8px; font-size:0.82rem; color:#A7F3D0;">
-                        <b>{tr("Selected Category Details:", "श्रेणी विवरण:")[0]}</b><br>
-                        {selected_cat['desc'][0]}
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
+<div class="ss-info-panel">
+<div style="display:flex; justify-content:space-between; align-items:center;">
+<b>{tr("Automated Visual Inspection:", "स्वचालित दृश्य निरीक्षण:")[0]}</b>
+<span style="background:rgba(16, 185, 129, 0.14); color:#059669; padding:2px 8px; border-radius:999px; font-weight:700; font-size:11px; border:1px solid rgba(16, 185, 129, 0.4);">
+{tr("Pending Image", "फोटो प्रतीक्षित")[0]}
+</span>
+</div>
+<hr style="margin:8px 0; border-color:rgba(16, 185, 129, 0.25);">
+<p style="font-size:0.85rem; line-height:1.45; margin-bottom:8px;">
+{tr(f"Selected category: {selected_cat['name'][0]}. Gemini Vision identifies the actual object (even if it does not match your selected category or is not scrap) and returns an approx weight guess once a photo is provided.", f"चयनित श्रेणी: {selected_cat['name'][0]}। फोटो देने पर Gemini Vision वास्तविक वस्तु की पहचान करेगा और लगभग वजन का अनुमान देगा।")[0]}
+</p>
+<div class="ss-info-sub">
+<b>{tr("Selected Category Details:", "श्रेणी विवरण:")[0]}</b><br>
+{selected_cat['desc'][0]}
+</div>
+</div>
+""", unsafe_allow_html=True)
 
         with h_col2:
             st.markdown("##### 2. " + tr("Confirm Approx Weight, Schedule & Book Doorstep Pickup", "अनुमानित वजन, समय व पिकअप बुकिंग")[0])
@@ -2647,11 +3451,7 @@ if current_role == "HOUSEHOLD":
                 st.metric(tr("Benchmark Market Rate", "बेंचमार्क बाजार दर")[0], f"₹{current_rate}/kg", delta=tr("Category Benchmark", "श्रेणी बेंचमार्क")[0])
 
             # Prominent RED mandatory disclaimer directly below weight metric
-            st.markdown(f"""
-<div style="background:#2A0D0D; border:1.5px solid #EF4444; border-radius:10px; padding:10px 12px; margin:6px 0 12px 0; color:#F87171; font-size:0.86rem; font-weight:700; text-align:center;">
-    {guess_weight_red_note}
-</div>
-""", unsafe_allow_html=True)
+            st.markdown(f'<div class="ss-red-note">{guess_weight_red_note}</div>', unsafe_allow_html=True)
 
             default_slider_val = float(min(100.0, max(1.0, calc_wt))) if has_valid_ai_weight else float(selected_cat["default_wt"])
             slider_label = tr("Adjust Approx Weight Guess (kg, approx):", "अनुमानित वजन समायोजित करें (किग्रा, लगभग):")[0] if has_valid_ai_weight else tr("Manual Declared Approx Weight (kg, approx):", "घोषित अनुमानित वजन (किग्रा, लगभग):")[0]
@@ -3612,12 +4412,35 @@ elif current_role == "ADMIN":
     with ak4:
         st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(st.session_state.audit_logs)} {tr("Events", "इवेंट्स")[0]}</div><div class="kpi-lbl">{tr_span("Audit Ledger Records", "ऑडिट लेजर रिकॉर्ड")}</div></div>', unsafe_allow_html=True)
 
-    at1_name = tr("Service Provider KYC Queue", "सेवा प्रदाता पहचान सत्यापन कतार")[0]
-    at2_name = tr("AI Photo Matching & Biometrics", "एआई फोटो मिलान व बायोमेट्रिक्स")[0]
-    at3_name = tr("Wholesale Benchmark Rates", "थोक बेंचमार्क दरें")[0]
-    at4_name = tr("EcoShield Anomaly Audit", "इको-शील्ड विसंगति ऑडिट")[0]
-    at5_name = tr("Cloud Database Manager", "क्लाउड डेटाबेस प्रबंधक")[0]
-    at6_name = tr("Cryptographic Audit Ledger", "क्रिप्टोग्राफिक ऑडिट लेजर")[0]
+    # Live Admin Analytics Row (Bookings Trend + Material Distribution from real session data)
+    st.markdown("<br>", unsafe_allow_html=True)
+    adm_ch1, adm_ch2 = st.columns([1.2, 1], gap="large")
+    with adm_ch1:
+        with st.container(border=True):
+            st_cnt = {}
+            for p_item in st.session_state.pickups:
+                st_cnt[p_item["status"]] = st_cnt.get(p_item["status"], 0) + 1
+            sc_df = pd.DataFrame([{"Status": k, "Requests": v} for k, v in st_cnt.items()]) if st_cnt else pd.DataFrame([{"Status": "NONE", "Requests": 0}])
+            fig_adm_bar = px.bar(sc_df, x="Status", y="Requests", color="Status", color_discrete_sequence=["#059669", "#10B981", "#064E3B", "#F59E0B"])
+            _plotly_theme_layout(fig_adm_bar, tr("Requests by Status (Live)", "स्थिति के अनुसार अनुरोध (लाइव)")[0])
+            st.plotly_chart(fig_adm_bar, width="stretch")
+    with adm_ch2:
+        with st.container(border=True):
+            mt_cnt = {}
+            for p_item in st.session_state.pickups:
+                ml = str(p_item["materials"]).split("(")[0].strip()[:22]
+                mt_cnt[ml] = mt_cnt.get(ml, 0) + float(p_item["est_weight"])
+            mt_df = pd.DataFrame([{"Material": k, "Weight (kg)": v} for k, v in mt_cnt.items()]) if mt_cnt else pd.DataFrame([{"Material": "None", "Weight (kg)": 1}])
+            fig_adm_pie = px.pie(mt_df, names="Material", values="Weight (kg)", hole=0.55, color_discrete_sequence=["#059669", "#10B981", "#064E3B", "#34D399", "#6EE7B7", "#F59E0B"])
+            _plotly_theme_layout(fig_adm_pie, tr("Material Distribution (Live kg)", "सामग्री वितरण (लाइव किग्रा)")[0])
+            st.plotly_chart(fig_adm_pie, width="stretch")
+
+    at1_name = tr("KYC Queue", "केवाईसी कतार")[0]
+    at2_name = tr("Face Match", "चेहरा मिलान")[0]
+    at3_name = tr("Mandi Rates", "मंडी दरें")[0]
+    at4_name = tr("EcoShield", "इको-शील्ड")[0]
+    at5_name = tr("Cloud DB", "क्लाउड DB")[0]
+    at6_name = tr("Audit Ledger", "ऑडिट लेजर")[0]
 
     a_tab1, a_tab_biom, a_tab2, a_tab3, a_tab4, a_tab5 = st.tabs([
         at1_name, at2_name, at3_name, at4_name, at5_name, at6_name
