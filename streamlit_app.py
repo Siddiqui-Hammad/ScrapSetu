@@ -2131,32 +2131,37 @@ if current_role == "HOUSEHOLD":
 
             selected_cat_idx = st.selectbox(
                 tr("Primary Scrap Category:", "प्राथमिक कचरा श्रेणी चुनें:")[0],
-                range(len(SCRAP_CATEGORIES)),
+                list(range(len(SCRAP_CATEGORIES))),
                 format_func=lambda i: SCRAP_CATEGORIES[i]["name"][0],
                 key="hh_primary_cat_select"
             )
             selected_cat = SCRAP_CATEGORIES[selected_cat_idx]
             target_cat_id = selected_cat["id"]
 
-            if "hh_photo_source_saved" not in st.session_state:
+            if "hh_photo_source_saved" not in st.session_state or st.session_state["hh_photo_source_saved"] is None:
                 st.session_state["hh_photo_source_saved"] = 0
             def _save_hh_src():
-                st.session_state["hh_photo_source_saved"] = st.session_state["hh_photo_source_idx"]
+                val = st.session_state.get("hh_photo_source_idx")
+                if isinstance(val, int):
+                    st.session_state["hh_photo_source_saved"] = val
             source_choices = [
                 tr("Upload Custom Scrap Photo", "कस्टम फोटो अपलोड करें")[0],
                 tr("Live Camera Snapshot", "लाइव कैमरा स्नैपशॉट")[0],
                 tr("Standard Benchmark Sample", "मानक संदर्भ नमूना")[0]
             ]
+            saved_src_idx = int(st.session_state.get("hh_photo_source_saved") or 0)
+            if saved_src_idx < 0 or saved_src_idx >= len(source_choices):
+                saved_src_idx = 0
             input_method_idx = st.radio(
                 tr("Photo Input Source:", "फोटो इनपुट स्रोत:")[0],
-                range(len(source_choices)),
-                index=st.session_state["hh_photo_source_saved"],
+                list(range(len(source_choices))),
+                index=saved_src_idx,
                 format_func=lambda i: source_choices[i],
                 horizontal=True,
                 key="hh_photo_source_idx",
                 on_change=_save_hh_src,
             )
-            input_method = source_choices[input_method_idx]
+            input_method = source_choices[int(input_method_idx or 0)]
 
             BENCHMARK_SAMPLES = {
                 "plastic": [
@@ -2296,7 +2301,7 @@ if current_role == "HOUSEHOLD":
             else:
                 cat_benchmarks = BENCHMARK_SAMPLES.get(target_cat_id, BENCHMARK_SAMPLES["others"])
                 bench_labels = [b["name"][0] for b in cat_benchmarks]
-                bench_idx = st.selectbox(tr("Choose Category Benchmark Sample:", "श्रेणी संदर्भ नमूना चुनें:")[0], range(len(cat_benchmarks)), format_func=lambda i: bench_labels[i])
+                bench_idx = st.selectbox(tr("Choose Category Benchmark Sample:", "श्रेणी संदर्भ नमूना चुनें:")[0], list(range(len(cat_benchmarks))), format_func=lambda i: bench_labels[i])
                 chosen_sample = cat_benchmarks[bench_idx]
                 has_photo = True
 
@@ -2765,7 +2770,7 @@ elif current_role == "COLLECTOR":
                     tr("Copper Wire", "तांबे का तार")[0],
                     tr("Aluminium Section", "एल्युमिनियम सेक्शन")[0]
                 ]
-                sm_mat_idx = st.selectbox(tr("Category:", "सामग्री श्रेणी:")[0], range(len(mat_opts)), format_func=lambda i: mat_opts[i], key="col_sm_mat_idx")
+                sm_mat_idx = st.selectbox(tr("Category:", "सामग्री श्रेणी:")[0], list(range(len(mat_opts))), format_func=lambda i: mat_opts[i], key="col_sm_mat_idx")
                 sm_mat = mat_opts[sm_mat_idx]
                 sm_wt = st.number_input(tr("Weight (kg):", "उपलब्ध वजन (किग्रा):")[0], min_value=10, max_value=2000, value=180, step=10, key="col_sm_wt")
                 sm_veh = st.selectbox(tr("Transport Vehicle:", "परिवहन वाहन:")[0], [
@@ -2918,7 +2923,7 @@ elif current_role == "COLLECTOR":
         with pool_c2:
             st.markdown("##### " + tr("Pledge Scrap to Pool", "अपने स्क्रैप का योगदान दें")[0])
             pool_options = [f"{p['id']} — {p['name']}" for p in st.session_state.pools_data]
-            p_choice_idx = st.selectbox(tr("Select Pooling Group:", "चुनें पूलिंग ग्रुप:")[0], range(len(pool_options)), format_func=lambda i: pool_options[i], key="col_pool_choice_idx")
+            p_choice_idx = st.selectbox(tr("Select Pooling Group:", "चुनें पूलिंग ग्रुप:")[0], list(range(len(pool_options))), format_func=lambda i: pool_options[i], key="col_pool_choice_idx")
             p_choice = pool_options[p_choice_idx]
             chosen_p = next((p for p in st.session_state.pools_data if p["id"] in p_choice), st.session_state.pools_data[0])
             rem_kg_open = max(0, chosen_p["target"] - chosen_p["pledged"])
