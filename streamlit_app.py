@@ -427,6 +427,7 @@ def _build_theme_tokens_css(theme_mode: str) -> str:
             --ss-accent-fg: #052318;
             --ss-accent-text: #6EE7B7;
             --ss-accent-soft: rgba(16, 185, 129, 0.12);
+            --ss-accent-soft-solid: #163026;
             --ss-accent-border: rgba(16, 185, 129, 0.28);
             --ss-danger-bg: rgba(239, 68, 68, 0.10);
             --ss-danger-border: rgba(248, 113, 113, 0.35);
@@ -477,6 +478,7 @@ def _build_theme_tokens_css(theme_mode: str) -> str:
             --ss-accent-fg: #FFFFFF;
             --ss-accent-text: #047857;
             --ss-accent-soft: #ECFDF5;
+            --ss-accent-soft-solid: #E6F7F0;
             --ss-accent-border: #A7F3D0;
             --ss-danger-bg: #FEF2F2;
             --ss-danger-border: #FECACA;
@@ -535,7 +537,7 @@ st.markdown(f"""
         color: var(--ss-text) !important;
     }}
     [data-testid="stMain"] .block-container {{
-        padding: 1.5rem 2.2rem 2.5rem 2.2rem !important;
+        padding: 3.4rem 2.2rem 2.5rem 2.2rem !important;
         max-width: 1440px !important;
     }}
     [data-testid="stBottom"],
@@ -1143,36 +1145,66 @@ st.markdown(f"""
         border-bottom: none !important;
         border-radius: 0 !important;
     }}
-    /* Portaled Dropdowns / Menus / Tooltips (matches active theme in BOTH sidebar & main!) */
-    div[data-baseweb="popover"],
-    div[data-baseweb="popover"] > div,
-    div[data-baseweb="menu"],
-    ul[role="listbox"],
-    [data-testid="stMainMenuPopover"],
-    [data-testid="stMainMenuPopover"] > div {{
+    /* Portaled Dropdowns / Virtualized Menus / Tooltips (ALL Streamlit 1.35-1.56+ DOM variants) */
+    html body div[data-baseweb="popover"],
+    html body div[data-baseweb="popover"] > div,
+    html body div[data-baseweb="popover"] > div > div,
+    html body div[data-baseweb="menu"],
+    html body [data-testid="stSelectboxVirtualDropdown"],
+    html body [data-testid="stSelectboxVirtualDropdown"] > div,
+    html body [data-testid="stSelectboxVirtualDropdown"] div,
+    html body ul[role="listbox"],
+    html body div[role="listbox"],
+    html body [data-testid="stMainMenuPopover"],
+    html body [data-testid="stMainMenuPopover"] > div {{
         background-color: var(--ss-surface-elev) !important;
         color: var(--ss-text) !important;
+        border-color: var(--ss-border) !important;
+    }}
+    html body div[data-baseweb="popover"],
+    html body [data-testid="stMainMenuPopover"] {{
         border: 1px solid var(--ss-border) !important;
         border-radius: 10px !important;
         box-shadow: var(--ss-shadow-hover) !important;
     }}
-    div[data-baseweb="popover"] ul,
-    div[data-baseweb="popover"] li,
-    ul[role="listbox"] li,
-    div[role="option"] {{
+    html body div[data-baseweb="popover"] ul,
+    html body div[data-baseweb="popover"] li,
+    html body ul[role="listbox"] li,
+    html body div[role="option"],
+    html body li[role="option"],
+    html body [data-testid="stSelectboxVirtualDropdown"] [role="option"] {{
+        background-color: var(--ss-surface-elev) !important;
+        color: var(--ss-text) !important;
+    }}
+    html body div[data-baseweb="popover"] li *,
+    html body div[role="option"] *,
+    html body li[role="option"] *,
+    html body [data-testid="stSelectboxVirtualDropdown"] [role="option"] * {{
         background-color: transparent !important;
         color: var(--ss-text) !important;
     }}
-    div[data-baseweb="popover"] li:hover,
-    ul[role="listbox"] li:hover,
-    div[role="option"]:hover,
-    div[role="option"][aria-selected="true"] {{
-        background-color: var(--ss-accent-soft) !important;
+    html body div[data-baseweb="popover"] li:hover,
+    html body div[data-baseweb="popover"] div[role="option"]:hover,
+    html body div[data-baseweb="popover"] li[aria-selected="true"],
+    html body div[data-baseweb="popover"] div[role="option"][aria-selected="true"],
+    html body ul[role="listbox"] li:hover,
+    html body div[role="option"]:hover,
+    html body div[role="option"][aria-selected="true"],
+    html body [data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
+    html body [data-testid="stSelectboxVirtualDropdown"] [aria-selected="true"] {{
+        background-color: var(--ss-accent-soft-solid) !important;
         color: var(--ss-accent-text) !important;
     }}
-    div[data-baseweb="popover"] li *,
-    div[role="option"] * {{
-        color: inherit !important;
+    html body div[data-baseweb="popover"] li:hover *,
+    html body div[data-baseweb="popover"] div[role="option"]:hover *,
+    html body div[data-baseweb="popover"] li[aria-selected="true"] *,
+    html body div[data-baseweb="popover"] div[role="option"][aria-selected="true"] *,
+    html body div[role="option"]:hover *,
+    html body div[role="option"][aria-selected="true"] *,
+    html body [data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover *,
+    html body [data-testid="stSelectboxVirtualDropdown"] [aria-selected="true"] * {{
+        background-color: transparent !important;
+        color: var(--ss-accent-text) !important;
     }}
 
     /* === File Uploader / Camera / Audio (Zero White Patches in Dark Mode) === */
@@ -1824,6 +1856,210 @@ const tabTranslations = {{
 function runTooltipInjector() {{
     try {{
         const doc = window.parent.document || document;
+
+        // Inject/refresh portal stylesheet at END of parent <head> so it ALWAYS beats
+        // Streamlit Cloud Emotion styles on portaled popovers, selectboxes, radios & uploaders.
+        const isDarkTheme = {"true" if _active_theme == "dark" else "false"};
+        const pSurf = isDarkTheme ? "#111916" : "#FFFFFF";
+        const pSurf2 = isDarkTheme ? "#15201B" : "#F0F4F2";
+        const pElev = isDarkTheme ? "#16221D" : "#FFFFFF";
+        const pSbIn = isDarkTheme ? "#111A16" : "#133126";
+        const pSbTxt = isDarkTheme ? "#EEF5F1" : "#F0F7F3";
+        const pSbBd = isDarkTheme ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.18)";
+        const pText = isDarkTheme ? "#F2F7F4" : "#111C17";
+        const pMuted = isDarkTheme ? "#94A89D" : "#42544B";
+        const pBorder = isDarkTheme ? "rgba(255,255,255,0.12)" : "#D6E0DA";
+        const pAccent = isDarkTheme ? "#10B981" : "#059669";
+        const pAccentSoft = isDarkTheme ? "#163026" : "#E6F7F0";
+        const pAccentText = isDarkTheme ? "#6EE7B7" : "#047857";
+        const pRingBd = isDarkTheme ? "#4B685B" : "#9EC5B2";
+
+        let pStyle = doc.getElementById("scrapsetu-portal-theme");
+        if (!pStyle) {{
+            pStyle = doc.createElement("style");
+            pStyle.id = "scrapsetu-portal-theme";
+        }}
+        pStyle.textContent = `
+            html, body {{ color-scheme: ${{isDarkTheme ? "dark" : "light"}}; }}
+
+            /* Selectbox inputs (Main & Sidebar — ALL Streamlit Cloud versions) */
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"],
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] div,
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] [role="combobox"],
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] [role="combobox"] div {{
+                background-color: ${{pSurf}} !important;
+                background: ${{pSurf}} !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div {{
+                border: 1px solid ${{pBorder}} !important;
+                border-radius: 8px !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] input {{
+                color: ${{pText}} !important;
+                background: transparent !important;
+                -webkit-text-fill-color: ${{pText}} !important;
+            }}
+            html body [data-testid="stMain"] [data-testid="stSelectbox"] svg {{
+                color: ${{pMuted}} !important;
+                fill: ${{pMuted}} !important;
+                background: transparent !important;
+            }}
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"],
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] div,
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] [role="combobox"],
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] [role="combobox"] div {{
+                background-color: ${{pSbIn}} !important;
+                background: ${{pSbIn}} !important;
+                color: ${{pSbTxt}} !important;
+            }}
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div {{
+                border: 1px solid ${{pSbBd}} !important;
+                border-radius: 8px !important;
+            }}
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] input {{
+                color: ${{pSbTxt}} !important;
+                background: transparent !important;
+                -webkit-text-fill-color: ${{pSbTxt}} !important;
+            }}
+            html body [data-testid="stSidebar"] [data-testid="stSelectbox"] svg {{
+                color: ${{pSbTxt}} !important;
+                fill: ${{pSbTxt}} !important;
+                background: transparent !important;
+            }}
+
+            /* Portaled Dropdown Popovers & Virtual Lists (SOLID surfaces — zero white bleed!) */
+            html body div[data-baseweb="popover"],
+            html body div[data-baseweb="popover"] div,
+            html body div[data-baseweb="popover"] ul,
+            html body div[data-baseweb="popover"] li,
+            html body div[data-baseweb="menu"],
+            html body div[data-baseweb="menu"] div,
+            html body [data-testid="stSelectboxVirtualDropdown"],
+            html body [data-testid="stSelectboxVirtualDropdown"] div,
+            html body [data-testid="stSelectboxVirtualDropdown"] ul,
+            html body [data-testid="stSelectboxVirtualDropdown"] li,
+            html body ul[role="listbox"],
+            html body ul[role="listbox"] li,
+            html body div[role="listbox"],
+            html body div[role="listbox"] div,
+            html body [data-testid="stMainMenuPopover"],
+            html body [data-testid="stMainMenuPopover"] div {{
+                background-color: ${{pElev}} !important;
+                background: ${{pElev}} !important;
+                color: ${{pText}} !important;
+            }}
+            html body div[data-baseweb="popover"],
+            html body [data-testid="stMainMenuPopover"] {{
+                border: 1px solid ${{pBorder}} !important;
+                border-radius: 10px !important;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, ${{isDarkTheme ? "0.55" : "0.14"}}) !important;
+                overflow: hidden !important;
+            }}
+            html body div[data-baseweb="popover"] li *,
+            html body [data-testid="stSelectboxVirtualDropdown"] [role="option"] *,
+            html body div[role="option"] *,
+            html body li[role="option"] * {{
+                background-color: transparent !important;
+                background: transparent !important;
+                color: ${{pText}} !important;
+            }}
+            html body div[data-baseweb="popover"] li:hover,
+            html body div[data-baseweb="popover"] li[aria-selected="true"],
+            html body div[data-baseweb="popover"] div[role="option"]:hover,
+            html body div[data-baseweb="popover"] div[role="option"][aria-selected="true"],
+            html body [data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
+            html body [data-testid="stSelectboxVirtualDropdown"] [aria-selected="true"],
+            html body ul[role="listbox"] li:hover,
+            html body ul[role="listbox"] li[aria-selected="true"],
+            html body div[role="option"]:hover,
+            html body div[role="option"][aria-selected="true"] {{
+                background-color: ${{pAccentSoft}} !important;
+                background: ${{pAccentSoft}} !important;
+                color: ${{pAccentText}} !important;
+            }}
+            html body div[data-baseweb="popover"] li:hover *,
+            html body div[data-baseweb="popover"] li[aria-selected="true"] *,
+            html body div[data-baseweb="popover"] div[role="option"]:hover *,
+            html body div[data-baseweb="popover"] div[role="option"][aria-selected="true"] *,
+            html body [data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover *,
+            html body [data-testid="stSelectboxVirtualDropdown"] [aria-selected="true"] *,
+            html body ul[role="listbox"] li:hover *,
+            html body ul[role="listbox"] li[aria-selected="true"] *,
+            html body div[role="option"]:hover *,
+            html body div[role="option"][aria-selected="true"] * {{
+                background-color: transparent !important;
+                background: transparent !important;
+                color: ${{pAccentText}} !important;
+            }}
+
+            /* Radio circles, File Uploader (compact & dropzone), Link Buttons */
+            html body [data-testid="stRadio"] [data-baseweb="radio"] > div:first-child,
+            html body [data-testid="stRadio"] [role="radiogroup"] label > div:first-child {{
+                background-color: transparent !important;
+                background: transparent !important;
+                border: 2px solid ${{pRingBd}} !important;
+                box-shadow: none !important;
+            }}
+            html body [data-testid="stRadio"] [data-baseweb="radio"] > div:first-child > div,
+            html body [data-testid="stRadio"] [role="radiogroup"] label > div:first-child > div {{
+                background-color: transparent !important;
+                background: transparent !important;
+            }}
+            html body [data-testid="stRadio"] [data-baseweb="radio"]:has(input:checked) > div:first-child,
+            html body [data-testid="stRadio"] [data-baseweb="radio"][aria-checked="true"] > div:first-child,
+            html body [data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) > div:first-child {{
+                background-color: ${{pAccent}} !important;
+                background: ${{pAccent}} !important;
+                border-color: ${{pAccent}} !important;
+            }}
+            html body [data-testid="stRadio"] [data-baseweb="radio"]:has(input:checked) > div:first-child > div,
+            html body [data-testid="stRadio"] [data-baseweb="radio"][aria-checked="true"] > div:first-child > div,
+            html body [data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) > div:first-child > div {{
+                background-color: #FFFFFF !important;
+                background: #FFFFFF !important;
+            }}
+            html body [data-testid="stFileUploaderDropzone"],
+            html body section[data-testid="stFileUploaderDropzone"] {{
+                background-color: ${{pSurf2}} !important;
+                background: ${{pSurf2}} !important;
+                border: 1px dashed ${{pRingBd}} !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stFileUploaderDropzone"] button {{
+                background-color: ${{pSurf}} !important;
+                background: ${{pSurf}} !important;
+                border: 1px solid ${{pBorder}} !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stFileUploaderDropzone"] div,
+            html body [data-testid="stFileUploaderDropzone"] span,
+            html body [data-testid="stFileUploaderDropzone"] small,
+            html body [data-testid="stFileUploaderDropzone"] p,
+            html body [data-testid="stFileUploaderDropzone"] button {{
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stFileUploaderDropzone"] svg {{
+                color: ${{pMuted}} !important;
+            }}
+            html body [data-testid="stFileUploaderDropzone"] svg path[fill="none"],
+            html body [data-testid="stFileUploaderDropzone"] svg rect {{
+                fill: transparent !important;
+            }}
+            html body [data-testid="stLinkButton"] a,
+            html body a[data-testid="stBaseLinkButton-secondary"] {{
+                background-color: ${{pSurf}} !important;
+                background: ${{pSurf}} !important;
+                border: 1px solid ${{pBorder}} !important;
+                color: ${{pText}} !important;
+            }}
+            html body [data-testid="stLinkButton"] a * {{
+                color: ${{pText}} !important;
+                background: transparent !important;
+            }}
+        `;
+        doc.head.appendChild(pStyle);
+
         let tip = doc.getElementById("scrapsetu-tooltip");
         if (!tip) {{
             tip = doc.createElement("div");
