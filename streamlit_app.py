@@ -890,9 +890,30 @@ st.markdown(f"""
         letter-spacing: -0.02em !important;
         font-variant-numeric: tabular-nums !important;
     }}
+    [data-testid="stMetricDelta"] {{
+        background: var(--ss-accent-soft) !important;
+        color: var(--ss-accent-text) !important;
+        border: 1px solid var(--ss-accent-border) !important;
+        border-radius: 999px !important;
+        padding: 2px 9px !important;
+        width: fit-content !important;
+        margin-top: 4px !important;
+    }}
+    [data-testid="stMetricDelta"] > div,
     [data-testid="stMetricDelta"] * {{
+        background: transparent !important;
+        color: var(--ss-accent-text) !important;
+        fill: var(--ss-accent-text) !important;
         font-weight: 600 !important;
-        font-size: 0.78rem !important;
+        font-size: 0.76rem !important;
+    }}
+    [data-testid="stMetricDelta"] svg {{
+        color: var(--ss-accent-text) !important;
+        fill: var(--ss-accent-text) !important;
+    }}
+    [data-testid="stMetricDelta"] svg rect,
+    [data-testid="stMetricDelta"] svg path[fill="none"] {{
+        fill: transparent !important;
     }}
 
     /* === Bordered Containers & Expanders === */
@@ -968,14 +989,18 @@ st.markdown(f"""
         display: none !important;
     }}
 
-    /* === Buttons (Restrained Minimal SaaS Style) === */
+    /* === Buttons & Link Buttons (Restrained Minimal SaaS Style) === */
     [data-testid="stMain"] .stButton button,
     [data-testid="stMain"] .stButton button[kind="secondary"],
     [data-testid="stMain"] .stButton button[data-testid="stBaseButton-secondary"],
     [data-testid="stMain"] .stFormSubmitButton button,
     [data-testid="stMain"] .stDownloadButton button,
-    [data-testid="stMain"] .stLinkButton a {{
+    [data-testid="stMain"] .stLinkButton a,
+    [data-testid="stMain"] [data-testid="stLinkButton"] a,
+    [data-testid="stMain"] a[data-testid="stBaseLinkButton-secondary"],
+    [data-testid="stMain"] [data-testid="stNumberInput"] button {{
         background: var(--ss-surface) !important;
+        background-color: var(--ss-surface) !important;
         color: var(--ss-text) !important;
         border: 1px solid var(--ss-border) !important;
         border-radius: 8px !important;
@@ -983,19 +1008,29 @@ st.markdown(f"""
         font-size: 0.85rem !important;
         min-height: 2.35rem !important;
         box-shadow: none !important;
+        text-decoration: none !important;
         transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
     }}
     [data-testid="stMain"] .stButton button *,
     [data-testid="stMain"] .stFormSubmitButton button *,
     [data-testid="stMain"] .stDownloadButton button *,
-    [data-testid="stMain"] .stLinkButton a * {{
+    [data-testid="stMain"] .stLinkButton a *,
+    [data-testid="stMain"] [data-testid="stLinkButton"] a *,
+    [data-testid="stMain"] a[data-testid="stBaseLinkButton-secondary"] *,
+    [data-testid="stMain"] [data-testid="stNumberInput"] button * {{
         color: inherit !important;
+        fill: currentColor !important;
+        background-color: transparent !important;
     }}
     [data-testid="stMain"] .stButton button:hover,
     [data-testid="stMain"] .stFormSubmitButton button:hover,
     [data-testid="stMain"] .stDownloadButton button:hover,
-    [data-testid="stMain"] .stLinkButton a:hover {{
+    [data-testid="stMain"] .stLinkButton a:hover,
+    [data-testid="stMain"] [data-testid="stLinkButton"] a:hover,
+    [data-testid="stMain"] a[data-testid="stBaseLinkButton-secondary"]:hover,
+    [data-testid="stMain"] [data-testid="stNumberInput"] button:hover {{
         background: var(--ss-surface-hover) !important;
+        background-color: var(--ss-surface-hover) !important;
         border-color: var(--ss-border-strong) !important;
         color: var(--ss-accent-text) !important;
     }}
@@ -1003,28 +1038,36 @@ st.markdown(f"""
     [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"],
     [data-testid="stMain"] .stFormSubmitButton button[kind="primary"],
     [data-testid="stMain"] .stFormSubmitButton button[data-testid="stBaseButton-primary"],
-    [data-testid="stMain"] .stLinkButton a[kind="primary"] {{
+    [data-testid="stMain"] .stLinkButton a[kind="primary"],
+    [data-testid="stMain"] a[data-testid="stBaseLinkButton-primary"] {{
         background: var(--ss-accent) !important;
+        background-color: var(--ss-accent) !important;
         color: var(--ss-accent-fg) !important;
         border: 1px solid var(--ss-accent) !important;
         font-weight: 600 !important;
         box-shadow: none !important;
+        text-decoration: none !important;
     }}
     [data-testid="stMain"] .stButton button[kind="primary"] *,
     [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"] *,
     [data-testid="stMain"] .stFormSubmitButton button[kind="primary"] *,
     [data-testid="stMain"] .stFormSubmitButton button[data-testid="stBaseButton-primary"] *,
-    [data-testid="stMain"] .stLinkButton a[kind="primary"] * {{
+    [data-testid="stMain"] .stLinkButton a[kind="primary"] *,
+    [data-testid="stMain"] a[data-testid="stBaseLinkButton-primary"] * {{
         color: var(--ss-accent-fg) !important;
+        fill: currentColor !important;
+        background-color: transparent !important;
     }}
     [data-testid="stMain"] .stButton button[kind="primary"]:hover,
     [data-testid="stMain"] .stFormSubmitButton button[kind="primary"]:hover,
-    [data-testid="stMain"] .stLinkButton a[kind="primary"]:hover {{
+    [data-testid="stMain"] .stLinkButton a[kind="primary"]:hover,
+    [data-testid="stMain"] a[data-testid="stBaseLinkButton-primary"]:hover {{
         background: var(--ss-accent-hover) !important;
+        background-color: var(--ss-accent-hover) !important;
         border-color: var(--ss-accent-hover) !important;
     }}
 
-    /* === Inputs, Selects, Textareas & Portaled Dropdown Popovers === */
+    /* === Inputs, Selects (incl. chevron!), Radios, Checkboxes & Popovers === */
     [data-testid="stMain"] [data-baseweb="select"] > div,
     [data-testid="stMain"] [data-baseweb="input"] > div,
     [data-testid="stMain"] [data-baseweb="base-input"],
@@ -1033,6 +1076,13 @@ st.markdown(f"""
         border: 1px solid var(--ss-border) !important;
         border-radius: 8px !important;
         color: var(--ss-text) !important;
+    }}
+    [data-testid="stMain"] [data-baseweb="select"] > div div,
+    [data-testid="stMain"] [data-baseweb="select"] button,
+    [data-testid="stMain"] [data-baseweb="input"] > div div,
+    [data-testid="stMain"] [data-testid="stNumberInputContainer"],
+    [data-testid="stMain"] [data-testid="stNumberInput"] > div > div {{
+        background-color: transparent !important;
     }}
     [data-testid="stMain"] [data-baseweb="select"] > div:hover,
     [data-testid="stMain"] [data-baseweb="input"] > div:focus-within,
@@ -1046,6 +1096,11 @@ st.markdown(f"""
         color: var(--ss-text) !important;
         fill: var(--ss-text-2) !important;
     }}
+    [data-testid="stMain"] [data-baseweb="select"] svg {{
+        color: var(--ss-text-2) !important;
+        fill: var(--ss-text-2) !important;
+        background-color: transparent !important;
+    }}
     [data-testid="stMain"] input::placeholder,
     [data-testid="stMain"] textarea::placeholder {{
         color: var(--ss-muted) !important;
@@ -1053,6 +1108,40 @@ st.markdown(f"""
     [data-testid="stMain"] [data-baseweb="input"] input,
     [data-testid="stMain"] [data-baseweb="select"] input {{
         background-color: transparent !important;
+    }}
+    /* Radio Buttons & Checkboxes (no white dots in Dark Mode!) */
+    [data-testid="stRadio"] [data-baseweb="radio"] > div:first-child {{
+        background-color: transparent !important;
+        border: 2px solid var(--ss-border-strong) !important;
+        box-shadow: none !important;
+    }}
+    [data-testid="stRadio"] [data-baseweb="radio"] > div:first-child > div {{
+        background-color: transparent !important;
+    }}
+    [data-testid="stRadio"] [data-baseweb="radio"]:has(input:checked) > div:first-child,
+    [data-testid="stRadio"] [data-baseweb="radio"][aria-checked="true"] > div:first-child {{
+        background-color: var(--ss-accent) !important;
+        border-color: var(--ss-accent) !important;
+    }}
+    [data-testid="stRadio"] [data-baseweb="radio"]:has(input:checked) > div:first-child > div,
+    [data-testid="stRadio"] [data-baseweb="radio"][aria-checked="true"] > div:first-child > div {{
+        background-color: #FFFFFF !important;
+    }}
+    [data-testid="stCheckbox"] [data-baseweb="checkbox"] > span:first-child {{
+        background-color: var(--ss-surface) !important;
+        border-color: var(--ss-border-strong) !important;
+    }}
+    [data-testid="stCheckbox"] [data-baseweb="checkbox"]:has(input:checked) > span:first-child {{
+        background-color: var(--ss-accent) !important;
+        border-color: var(--ss-accent) !important;
+    }}
+    [data-testid="stMain"] [data-testid="stNumberInput"] button {{
+        min-height: 1.9rem !important;
+        border-left: 1px solid var(--ss-border) !important;
+        border-top: none !important;
+        border-right: none !important;
+        border-bottom: none !important;
+        border-radius: 0 !important;
     }}
     /* Portaled Dropdowns / Menus / Tooltips (matches active theme in BOTH sidebar & main!) */
     div[data-baseweb="popover"],
@@ -1086,32 +1175,66 @@ st.markdown(f"""
         color: inherit !important;
     }}
 
-    /* === File Uploader / Camera / Audio === */
-    [data-testid="stFileUploaderDropzone"] {{
+    /* === File Uploader / Camera / Audio (Zero White Patches in Dark Mode) === */
+    [data-testid="stFileUploader"],
+    [data-testid="stFileUploader"] > div {{
+        background: transparent !important;
+    }}
+    [data-testid="stFileUploaderDropzone"],
+    section[data-testid="stFileUploaderDropzone"] {{
         background: var(--ss-surface-2) !important;
+        background-color: var(--ss-surface-2) !important;
         border: 1px dashed var(--ss-border-strong) !important;
         border-radius: 10px !important;
         color: var(--ss-text) !important;
     }}
-    [data-testid="stFileUploaderDropzone"] * {{
+    [data-testid="stFileUploaderDropzone"] div,
+    [data-testid="stFileUploaderDropzone"] span,
+    [data-testid="stFileUploaderDropzone"] small,
+    [data-testid="stFileUploaderDropzone"] p {{
         color: var(--ss-text-2) !important;
+        background-color: transparent !important;
     }}
-    [data-testid="stFileUploaderDropzone"] button {{
+    [data-testid="stFileUploaderDropzone"] svg {{
+        color: var(--ss-text-2) !important;
+        fill: var(--ss-text-2) !important;
+    }}
+    [data-testid="stFileUploaderDropzone"] button,
+    [data-testid="stFileUploaderDropzone"] button[data-testid="stBaseButton-secondary"] {{
         background: var(--ss-surface) !important;
+        background-color: var(--ss-surface) !important;
         border: 1px solid var(--ss-border) !important;
         color: var(--ss-text) !important;
         border-radius: 7px !important;
     }}
+    [data-testid="stFileUploaderDropzone"] button:hover {{
+        background: var(--ss-surface-hover) !important;
+        border-color: var(--ss-accent) !important;
+        color: var(--ss-accent-text) !important;
+    }}
+    [data-testid="stFileUploaderDropzone"] button * {{
+        color: inherit !important;
+        fill: currentColor !important;
+    }}
     [data-testid="stFileUploaderFile"] {{
         background: var(--ss-surface-2) !important;
+        border: 1px solid var(--ss-border) !important;
         border-radius: 8px !important;
     }}
     [data-testid="stCameraInput"] > div,
     [data-testid="stAudioInput"] > div {{
         background: var(--ss-surface-2) !important;
+        background-color: var(--ss-surface-2) !important;
         border: 1px solid var(--ss-border) !important;
         border-radius: 10px !important;
         color: var(--ss-text) !important;
+    }}
+    [data-testid="stCameraInput"] button {{
+        background: var(--ss-surface) !important;
+        background-color: var(--ss-surface) !important;
+        color: var(--ss-text) !important;
+        border: 1px solid var(--ss-border) !important;
+        border-radius: 8px !important;
     }}
     [data-testid="stAudioInput"] button {{
         background: var(--ss-surface) !important;
