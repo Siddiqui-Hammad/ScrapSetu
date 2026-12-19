@@ -172,6 +172,42 @@ Rules:
     except Exception as api_err:
         return None, str(api_err)
 
+
+def transcribe_voice_command_with_gemini(audio_bytes: bytes, mime_type: str = "audio/wav"):
+    """Transcribe Hindi, Hinglish, or English voice commands directly via Gemini 3.5 Flash-Lite.
+    Returns (transcript_text | None, error_message | None).
+    """
+    api_key = get_gemini_api_key()
+    if not api_key:
+        return None, "NO_API_KEY"
+    if not audio_bytes:
+        return None, "EMPTY_AUDIO"
+    try:
+        from google import genai
+        b64_audio = base64.b64encode(audio_bytes).decode("utf-8")
+        client = genai.Client(api_key=api_key)
+        ix = client.interactions.create(
+            model="gemini-3.5-flash-lite",
+            input=[
+                {
+                    "type": "text",
+                    "text": (
+                        "Transcribe the exact spoken command from this audio in Hindi (Devanagari), Hinglish, or English. "
+                        "Return ONLY the spoken words with no extra explanation. If there is no clear speech or it is silent, reply exactly: SILENT"
+                    ),
+                },
+                {"type": "audio", "data": b64_audio, "mime_type": mime_type},
+            ],
+            store=False,
+            timeout=20.0,
+        )
+        txt = (ix.output_text or "").strip().strip('"').strip("'")
+        if not txt or txt.upper() == "SILENT":
+            return "", None
+        return txt, None
+    except Exception as err:
+        return None, str(err)
+
 # -------------------------------------------------------------
 # 1. Page Configuration & Custom Luxury Dark SaaS Styling
 # -------------------------------------------------------------
@@ -848,6 +884,75 @@ if st.session_state.get("theme", "dark") == "light":
         background-color: #FFFFFF !important;
         border-color: #C6DFD2 !important;
     }
+    /* Crisp, high-contrast buttons (incl. tooltip-wrapped buttons like Sign Out!) */
+    html body .stApp .stButton button,
+    html body .stApp .stButton button[kind="secondary"],
+    html body .stApp .stButton button[data-testid="stBaseButton-secondary"],
+    html body .stApp .stFormSubmitButton button,
+    html body .stApp .stFormSubmitButton button[kind="secondary"],
+    html body .stApp .stDownloadButton button {
+        background: #FFFFFF !important;
+        background-color: #FFFFFF !important;
+        color: #064E3B !important;
+        border: 1px solid #6EE7B7 !important;
+    }
+    html body .stApp .stButton button *,
+    html body .stApp .stFormSubmitButton button *,
+    html body .stApp .stDownloadButton button * {
+        color: #064E3B !important;
+    }
+    html body .stApp .stButton button:hover,
+    html body .stApp .stFormSubmitButton button:hover {
+        background: #E6F4EE !important;
+        background-color: #E6F4EE !important;
+        border-color: #059669 !important;
+        color: #064E3B !important;
+    }
+    html body .stApp .stButton button[kind="primary"],
+    html body .stApp .stButton button[data-testid="stBaseButton-primary"],
+    html body .stApp .stFormSubmitButton button[kind="primary"],
+    html body .stApp .stFormSubmitButton button[data-testid="stBaseButton-primary"] {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+        background-color: #059669 !important;
+        color: #FFFFFF !important;
+        border: 1px solid #047857 !important;
+    }
+    html body .stApp .stButton button[kind="primary"] *,
+    html body .stApp .stButton button[data-testid="stBaseButton-primary"] *,
+    html body .stApp .stFormSubmitButton button[kind="primary"] *,
+    html body .stApp .stFormSubmitButton button[data-testid="stBaseButton-primary"] * {
+        color: #FFFFFF !important;
+    }
+    html body .stApp [data-baseweb="select"] > div,
+    html body .stApp [data-baseweb="select"] > div * {
+        background-color: #FFFFFF !important;
+        color: #0F291E !important;
+        fill: #0F291E !important;
+    }
+    /* Light Mode Tab Bar */
+    html body .stApp .stTabs [data-baseweb="tab-list"] {
+        background-color: #E6F4EE !important;
+        border: 1px solid #B7D7C7 !important;
+    }
+    html body .stApp .stTabs [data-baseweb="tab-list"] button p {
+        color: #065F46 !important;
+    }
+    html body .stApp .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] {
+        background-color: #059669 !important;
+    }
+    html body .stApp .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] p {
+        color: #FFFFFF !important;
+        font-weight: 800 !important;
+    }
+    html body .stApp .top-user-bar code {
+        background: rgba(255, 255, 255, 0.16) !important;
+        color: #ECFDF5 !important;
+    }
+    /* Keep red disclaimer text red even in Light Mode */
+    [data-testid="stMarkdownContainer"] span[style*="color: red"],
+    [data-testid="stMarkdownContainer"] span[style*="rgb(255, 43, 43)"] {
+        color: #DC2626 !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1499,19 +1604,19 @@ if not st.session_state.is_logged_in:
         st.divider()
         st.markdown("### " + tr("Live Demo Fast-Track", "त्वरित लाइव डेमो")[0])
         st.caption(tr("One-click instant login to any role dashboard:", "किसी भी भूमिका डैशबोर्ड में एक क्लिक से लॉगिन करें:")[0])
-        if st.button(tr("Admin Console", "एडमिन कंसोल")[0], type="primary", use_container_width=True, help=tr("1-क्लिक एडमिन कंसोल", "1-Click Admin Console")[0]):
+        if st.button(tr("Admin Console", "एडमिन कंसोल")[0], type="primary", width="stretch", help=tr("1-क्लिक एडमिन कंसोल", "1-Click Admin Console")[0]):
             login_as("ADMIN")
             st.rerun()
-        if st.button(tr("Household Portal", "घरेलू पोर्टल")[0], use_container_width=True, help=tr("घरेलू रीसाइक्लिंग पोर्टल", "Household Recycling Portal")[0]):
+        if st.button(tr("Household Portal", "घरेलू पोर्टल")[0], width="stretch", help=tr("घरेलू रीसाइक्लिंग पोर्टल", "Household Recycling Portal")[0]):
             login_as("HOUSEHOLD")
             st.rerun()
-        if st.button(tr("Collector Terminal", "कबाड़ीवाला टर्मिनल")[0], use_container_width=True, help=tr("कबाड़ीवाला जॉब टर्मिनल", "Kabadiwala Terminal")[0]):
+        if st.button(tr("Collector Terminal", "कबाड़ीवाला टर्मिनल")[0], width="stretch", help=tr("कबाड़ीवाला जॉब टर्मिनल", "Kabadiwala Terminal")[0]):
             login_as("COLLECTOR")
             st.rerun()
-        if st.button(tr("Commercial Business", "कमर्शियल बिजनेस")[0], use_container_width=True, help=tr("वाणिज्यिक थोक अपशिष्ट", "Commercial Bulk Waste")[0]):
+        if st.button(tr("Commercial Business", "कमर्शियल बिजनेस")[0], width="stretch", help=tr("वाणिज्यिक थोक अपशिष्ट", "Commercial Bulk Waste")[0]):
             login_as("BUSINESS")
             st.rerun()
-        if st.button(tr("Recycler Mill", "रीसाइक्लिंग मिल")[0], use_container_width=True, help=tr("रीसाइक्लिंग कारखाना पोर्टल", "Recycling Factory Portal")[0]):
+        if st.button(tr("Recycler Mill", "रीसाइक्लिंग मिल")[0], width="stretch", help=tr("रीसाइक्लिंग कारखाना पोर्टल", "Recycling Factory Portal")[0]):
             login_as("RECYCLER")
             st.rerun()
 
@@ -1572,7 +1677,7 @@ if not st.session_state.is_logged_in:
                 in_email = st.text_input(tr("Registered Phone / Email Address", "पंजीकृत फोन / ईमेल")[0], value="9876543210")
                 in_pass = st.text_input(tr("Password / PIN", "पासवर्ड / पिन")[0], type="password", value="password123")
                 
-                login_btn = st.form_submit_button(tr("Authenticate & Open Dashboard", "सत्यापित करें व डैशबोर्ड खोलें")[0], type="primary", use_container_width=True)
+                login_btn = st.form_submit_button(tr("Authenticate & Open Dashboard", "सत्यापित करें व डैशबोर्ड खोलें")[0], type="primary", width="stretch")
                 if login_btn:
                     matched = False
                     for k, acc in DEMO_ROLES.items():
@@ -1597,15 +1702,15 @@ if not st.session_state.is_logged_in:
             st.markdown("##### " + tr("Quick Demo Access", "त्वरित डेमो लॉगिन")[0])
             eb1, eb2, eb3 = st.columns(3)
             with eb1:
-                if st.button(tr("Household", "घरेलू नागरिक")[0], key="eq_h", use_container_width=True):
+                if st.button(tr("Household", "घरेलू नागरिक")[0], key="eq_h", width="stretch"):
                     login_as("HOUSEHOLD")
                     st.rerun()
             with eb2:
-                if st.button(tr("Collector", "कबाड़ीवाला")[0], key="eq_c", use_container_width=True):
+                if st.button(tr("Collector", "कबाड़ीवाला")[0], key="eq_c", width="stretch"):
                     login_as("COLLECTOR")
                     st.rerun()
             with eb3:
-                if st.button(tr("Admin Console", "एडमिन कंसोल")[0], key="eq_a", type="primary", use_container_width=True):
+                if st.button(tr("Admin Console", "एडमिन कंसोल")[0], key="eq_a", type="primary", width="stretch"):
                     login_as("ADMIN")
                     st.rerun()
 
@@ -1692,7 +1797,7 @@ if not st.session_state.is_logged_in:
                     st.markdown("**3. " + tr("Live Camera Selfie", "लाइव कैमरा सेल्फी")[0] + "**")
                     u_selfie = st.camera_input(tr("Take Live Selfie:", "लाइव सेल्फी लें:")[0])
 
-                reg_submit = st.form_submit_button(tr("Submit Service Provider Dossier & Register", "सेवा प्रदाता दस्तावेज जमा करें व पंजीकरण पूरा करें")[0], type="primary", use_container_width=True)
+                reg_submit = st.form_submit_button(tr("Submit Service Provider Dossier & Register", "सेवा प्रदाता दस्तावेज जमा करें व पंजीकरण पूरा करें")[0], type="primary", width="stretch")
             else:
                 st.markdown("##### 3. " + tr("Verification Policy", "सत्यापन नीति")[0])
                 st.success(tr(
@@ -1700,7 +1805,7 @@ if not st.session_state.is_logged_in:
                     "आसान व त्वरित पंजीकरण: घरेलू नागरिकों, वाणिज्यिक जनरेटरों या खरीदारों के लिए कोई व्यक्तिगत केवाईसी आवश्यक नहीं है! आपका खाता तुरंत सक्रिय हो जाएगा। 3-बिंदु केवाईसी केवल घर-घर जाने वाले सेवा प्रदाताओं (कबाड़ीवालों) के लिए ही अनिवार्य है।"
                 )[0])
 
-                reg_submit = st.form_submit_button(tr("Complete Instant Registration & Enter Portal", "तुरंत पंजीकरण पूरा करें व पोर्टल में प्रवेश करें")[0], type="primary", use_container_width=True)
+                reg_submit = st.form_submit_button(tr("Complete Instant Registration & Enter Portal", "तुरंत पंजीकरण पूरा करें व पोर्टल में प्रवेश करें")[0], type="primary", width="stretch")
 
             if reg_submit:
                 st.session_state.is_logged_in = True
@@ -1771,33 +1876,33 @@ notif_total = pending_kyc_cnt + open_pickup_cnt
 t_col1, t_col2, t_col3, t_col4, t_col5, t_col6, t_col7 = st.columns([1.2, 1.0, 0.9, 1.0, 0.9, 1.5, 0.9])
 with t_col1:
     lang_btn_lbl = "Switch to English" if is_hi else "हिंदी में बदलें"
-    if st.button(lang_btn_lbl, key="top_lang_toggle", type="primary", use_container_width=True, help=tr("Switch entire app language instantly", "पूरे ऐप की भाषा तुरंत बदलें")[0]):
+    if st.button(lang_btn_lbl, key="top_lang_toggle", type="primary", width="stretch", help=tr("Switch entire app language instantly", "पूरे ऐप की भाषा तुरंत बदलें")[0]):
         set_language("en" if is_hi else "hi")
         st.rerun()
 
 with t_col2:
     is_dark = (st.session_state.get("theme", "dark") == "dark")
     theme_btn_lbl = tr("Light Mode", "लाइट मोड")[0] if is_dark else tr("Dark Mode", "डार्क मोड")[0]
-    if st.button(theme_btn_lbl, key="top_theme_toggle", use_container_width=True):
+    if st.button(theme_btn_lbl, key="top_theme_toggle", width="stretch"):
         set_theme("light" if is_dark else "dark")
         st.rerun()
 
 with t_col3:
-    if st.button(tr("Search", "खोजें")[0], key="top_search_btn", use_container_width=True):
+    if st.button(tr("Search", "खोजें")[0], key="top_search_btn", width="stretch"):
         st.session_state.show_search = not st.session_state.show_search
         st.session_state.show_settings = False
         st.session_state.show_notifications = False
         st.rerun()
 
 with t_col4:
-    if st.button(f"{tr('Alerts', 'सूचना')[0]} ({notif_total})", key="top_notif_btn", use_container_width=True):
+    if st.button(f"{tr('Alerts', 'सूचना')[0]} ({notif_total})", key="top_notif_btn", width="stretch"):
         st.session_state.show_notifications = not st.session_state.show_notifications
         st.session_state.show_search = False
         st.session_state.show_settings = False
         st.rerun()
 
 with t_col5:
-    if st.button(tr("Settings", "सेटिंग्स")[0], key="top_settings_btn", use_container_width=True):
+    if st.button(tr("Settings", "सेटिंग्स")[0], key="top_settings_btn", width="stretch"):
         st.session_state.show_settings = not st.session_state.show_settings
         st.session_state.show_search = False
         st.session_state.show_notifications = False
@@ -1809,6 +1914,7 @@ with t_col6:
         ["ADMIN", "HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER"],
         index=["ADMIN", "HOUSEHOLD", "COLLECTOR", "BUSINESS", "RECYCLER"].index(st.session_state.current_role),
         label_visibility="collapsed",
+        key="top_role_switcher",
         help=tr("Switch active dashboard role", "सक्रिय भूमिका डैशबोर्ड बदलें")[0]
     )
     if switch_to != st.session_state.current_role:
@@ -1816,7 +1922,7 @@ with t_col6:
         st.rerun()
 
 with t_col7:
-    if st.button(tr("Sign Out", "लॉग आउट")[0], key="top_signout_btn", use_container_width=True, help=tr("Sign Out of Portal", "लॉग आउट करें")[0]):
+    if st.button(tr("Sign Out", "लॉग आउट")[0], key="top_signout_btn", width="stretch", help=tr("Sign Out of Portal", "लॉग आउट करें")[0]):
         st.session_state.is_logged_in = False
         st.rerun()
 
@@ -1836,7 +1942,7 @@ if st.session_state.get("show_search"):
         with sh_c1:
             st.markdown(f"#### {tr('Global Platform Search', 'वैश्विक प्लेटफॉर्म खोज')[0]}")
         with sh_c2:
-            if st.button(tr("Close", "बंद करें")[0], key="close_search_drawer", use_container_width=True):
+            if st.button(tr("Close", "बंद करें")[0], key="close_search_drawer", width="stretch"):
                 st.session_state.show_search = False
                 st.session_state.search_prefill = ""
                 st.rerun()
@@ -1854,7 +1960,7 @@ if st.session_state.get("show_search"):
             st.markdown(f"**{tr('Live Benchmark Rates', 'लाइव बेंचमार्क दरें')[0]} ({len(matched_cats)})**")
             st.dataframe(pd.DataFrame([
                 {"Material": c["hindi"] if is_hi else c["name"], "Rate (₹/kg)": c["rate"]} for c in matched_cats
-            ]), hide_index=True, use_container_width=True)
+            ]), hide_index=True, width="stretch")
 
         matched_pickups = [p for p in st.session_state.pickups if q and (q in p["id"].lower() or q in p["materials"].lower() or q in p["user"].lower() or q in p["area"].lower() or q in p["status"].lower())]
         if matched_pickups:
@@ -1862,7 +1968,7 @@ if st.session_state.get("show_search"):
             st.markdown(f"**{tr('Pickup Orders', 'पिकअप ऑर्डर्स')[0]} ({len(matched_pickups)})**")
             st.dataframe(pd.DataFrame([
                 {"ID": p["id"], "Material": p["materials"], "Customer": p["user"], "Status": p["status"], "Est. Value (₹)": p["est_val"]} for p in matched_pickups
-            ]), hide_index=True, use_container_width=True)
+            ]), hide_index=True, width="stretch")
 
         matched_pools = [p for p in st.session_state.pools_data if q and (q in p["id"].lower() or q in p["name"].lower() or q in p["cat"].lower() or q in p["hub"].lower())]
         if matched_pools:
@@ -1870,13 +1976,13 @@ if st.session_state.get("show_search"):
             st.markdown(f"**{tr('Pooling Consignments', 'पूलिंग ग्रुप')[0]} ({len(matched_pools)})**")
             st.dataframe(pd.DataFrame([
                 {"Pool ID": p["id"], "Name": p["name"], "Progress": f"{p['pledged']}/{p['target']} kg", "Rate (₹/kg)": p["rate"], "Status": p.get("status", "OPEN")} for p in matched_pools
-            ]), hide_index=True, use_container_width=True)
+            ]), hide_index=True, width="stretch")
 
         matched_offers = [o for o in st.session_state.recycler_offers if q and (q in o["mill"].lower() or q in o["cat"].lower() or q in o["location"].lower())]
         if matched_offers:
             found_any = True
             st.markdown(f"**{tr('Recycler Buying Offers', 'रीसाइक्लर खरीद ऑफर')[0]} ({len(matched_offers)})**")
-            st.dataframe(pd.DataFrame(matched_offers), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame(matched_offers), hide_index=True, width="stretch")
 
         if q and not found_any:
             st.info(tr(f"No results found for '{q}'. Try searching 'plastic', 'POOL', 'REQ', or 'rate'.", f"'{q}' के लिए कोई परिणाम नहीं मिला। 'plastic', 'POOL', 'REQ' या 'rate' खोजें।")[0])
@@ -1888,7 +1994,7 @@ if st.session_state.get("show_notifications"):
         with nh_c1:
             st.markdown(f"#### {tr('Live Notifications & Activity Feed', 'लाइव सूचनाएं व गतिविधि')[0]}")
         with nh_c2:
-            if st.button(tr("Close", "बंद करें")[0], key="close_notif_drawer", use_container_width=True):
+            if st.button(tr("Close", "बंद करें")[0], key="close_notif_drawer", width="stretch"):
                 st.session_state.show_notifications = False
                 st.rerun()
         st.info(tr(f"{open_pickup_cnt} open pickup(s) waiting for collector acceptance • {pending_kyc_cnt} KYC dossier(s) pending admin review.", f"{open_pickup_cnt} खुले पिकअप कबाड़ीवाले की प्रतीक्षा में • {pending_kyc_cnt} केवाईसी फाइलें समीक्षा में।")[0])
@@ -1902,7 +2008,7 @@ if st.session_state.get("show_settings"):
         with st_c1:
             st.markdown(f"#### {tr('Application Settings', 'एप्लिकेशन सेटिंग्स')[0]}")
         with st_c2:
-            if st.button(tr("Close", "बंद करें")[0], key="close_settings_drawer", use_container_width=True):
+            if st.button(tr("Close", "बंद करें")[0], key="close_settings_drawer", width="stretch"):
                 st.session_state.show_settings = False
                 st.rerun()
         sc1, sc2, sc3 = st.columns(3)
@@ -2026,17 +2132,31 @@ if current_role == "HOUSEHOLD":
             selected_cat_idx = st.selectbox(
                 tr("Primary Scrap Category:", "प्राथमिक कचरा श्रेणी चुनें:")[0],
                 range(len(SCRAP_CATEGORIES)),
-                format_func=lambda i: SCRAP_CATEGORIES[i]["name"][0]
+                format_func=lambda i: SCRAP_CATEGORIES[i]["name"][0],
+                key="hh_primary_cat_select"
             )
             selected_cat = SCRAP_CATEGORIES[selected_cat_idx]
             target_cat_id = selected_cat["id"]
 
+            if "hh_photo_source_saved" not in st.session_state:
+                st.session_state["hh_photo_source_saved"] = 0
+            def _save_hh_src():
+                st.session_state["hh_photo_source_saved"] = st.session_state["hh_photo_source_idx"]
             source_choices = [
                 tr("Upload Custom Scrap Photo", "कस्टम फोटो अपलोड करें")[0],
                 tr("Live Camera Snapshot", "लाइव कैमरा स्नैपशॉट")[0],
                 tr("Standard Benchmark Sample", "मानक संदर्भ नमूना")[0]
             ]
-            input_method = st.radio(tr("Photo Input Source:", "फोटो इनपुट स्रोत:")[0], source_choices, horizontal=True)
+            input_method_idx = st.radio(
+                tr("Photo Input Source:", "फोटो इनपुट स्रोत:")[0],
+                range(len(source_choices)),
+                index=st.session_state["hh_photo_source_saved"],
+                format_func=lambda i: source_choices[i],
+                horizontal=True,
+                key="hh_photo_source_idx",
+                on_change=_save_hh_src,
+            )
+            input_method = source_choices[input_method_idx]
 
             BENCHMARK_SAMPLES = {
                 "plastic": [
@@ -2289,7 +2409,7 @@ if current_role == "HOUSEHOLD":
                         if ai_status in ("VERIFIED", "MISMATCH", "NON_SCRAP")
                         else tr("Uploaded Photo (Live AI inspection unavailable)", "अपलोड की गई फोटो (लाइव AI निरीक्षण अनुपलब्ध)")[0]
                     )
-                    st.image(up_img, caption=cap_txt, use_container_width=True)
+                    st.image(up_img, caption=cap_txt, width="stretch")
                 else:
                     img_data_uri = current_photo_uri if current_photo_uri else get_scrap_svg(mat_key, chosen_sample["name"][0].split("(")[0].strip())
                     st.markdown(render_scrap_img_tag(mat_key, chosen_sample["name"][0], img_data_uri, height_px=220), unsafe_allow_html=True)
@@ -2371,9 +2491,9 @@ if current_role == "HOUSEHOLD":
             cw_col1, cw_col2 = st.columns(2)
             with cw_col1:
                 if ai_status == "NON_SCRAP":
-                    st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], "0 kg (approx)", delta=tr("No Scrap Found", "कबाड़ नहीं मिला")[0], delta_color="inverse")
+                    st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], "0 kg", delta=tr("approx (No Scrap)", "लगभग (कबाड़ नहीं)")[0], delta_color="inverse")
                 elif has_valid_ai_weight:
-                    st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], f"~{calc_wt} kg (approx)", delta=f"~{wt_min_approx}-{wt_max_approx} kg range")
+                    st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], f"~{calc_wt} kg", delta=f"approx (~{wt_min_approx}–{wt_max_approx} kg)")
                 elif has_photo and ai_status in ("NO_KEY", "ERROR"):
                     st.metric(tr("AI Approx Weight Guess", "एआई अनुमानित वजन")[0], "--", delta=tr("AI Unavailable", "AI अनुपलब्ध")[0], delta_color="off")
                 else:
@@ -2420,7 +2540,7 @@ if current_role == "HOUSEHOLD":
 
             btn_label = tr("Confirm & Schedule Doorstep Pickup with Photo", "फोटो सहित डोरस्टेप पिकअप बुक करें")[0] if has_photo else tr("Confirm & Schedule Doorstep Pickup", "डोरस्टेप पिकअप बुक करें")[0]
 
-            if st.button(btn_label, type="primary", use_container_width=True, disabled=(ai_status == "NON_SCRAP")):
+            if st.button(btn_label, type="primary", width="stretch", disabled=(ai_status == "NON_SCRAP")):
                 nid = f"REQ-{len(st.session_state.pickups)+101}"
                 mat_display_name = mat_name.split('(')[0].strip() if has_valid_ai_weight else selected_cat["short_name"]
                 ai_vision_text = obs_text if has_valid_ai_weight else tr(f"Standard doorstep reservation for {selected_cat['short_name']}. On-site visual inspection and calibrated scale weighing scheduled.", f"{selected_cat['short_name']} हेतु मानक पिकअप बुकिंग। स्थल पर भौतिक निरीक्षण व तौल सत्यापन निर्धारित।")[0]
@@ -2519,12 +2639,12 @@ elif current_role == "COLLECTOR":
     with kc4:
         st.markdown(f'<div class="kpi-card"><div class="kpi-val">{len(st.session_state.pools_data)} {tr("Pools", "पूल")[0]}</div><div class="kpi-lbl">{tr_span("Active Bulk Pools", "सक्रिय बल्क पूल्स")}</div></div>', unsafe_allow_html=True)
 
-    ct1_name = tr("Nearby Open Pickups & Photos", "नजदीकी ऑर्डर्स व फोटो जांच")[0]
-    ct2_name = tr("1. Smart Buyer Matching", "1. स्मार्ट खरीदार मिलान")[0]
-    ct3_name = tr("2. Collaborative Scrap Pooling", "2. सहयोगात्मक स्क्रैप पूलिंग")[0]
-    ct4_name = tr("3. Scrap Passport & Traceability", "3. डिजिटल स्क्रैप पासपोर्ट व ट्रैसेबिलिटी")[0]
-    ct5_name = tr("EcoRoute Route Planner", "इको-रूट रूट प्लानर")[0]
-    ct6_name = tr("3-Point KYC Identity", "3-बिंदु पहचान सत्यापन")[0]
+    ct1_name = tr("Open Pickups", "खुले ऑर्डर")[0]
+    ct2_name = tr("Buyer Matching", "खरीदार मिलान")[0]
+    ct3_name = tr("Scrap Pooling", "स्क्रैप पूलिंग")[0]
+    ct4_name = tr("Scrap Passport", "पासपोर्ट")[0]
+    ct5_name = tr("EcoRoute Map", "रूट मैप")[0]
+    ct6_name = tr("KYC Identity", "केवाईसी")[0]
 
     col_tab1, col_tab_match, col_tab_pool, col_tab_pass, col_tab2, col_tab3 = st.tabs([
         ct1_name, ct2_name, ct3_name, ct4_name, ct5_name, ct6_name
@@ -2565,7 +2685,7 @@ elif current_role == "COLLECTOR":
                             </div>
                             """, unsafe_allow_html=True)
 
-                        if st.button(tr(f"Accept Pickup Job ({job['id']})", f"पिकअप स्वीकार करें ({job['id']})")[0], key=f"k_acc_{job['id']}", type="primary", use_container_width=True):
+                        if st.button(tr(f"Accept Pickup Job ({job['id']})", f"पिकअप स्वीकार करें ({job['id']})")[0], key=f"k_acc_{job['id']}", type="primary", width="stretch"):
                             job["status"] = "ACCEPTED"
                             job["assigned_collector"] = st.session_state.user_name
                             st.success(tr(f"Pickup {job['id']} accepted! Customer contact & address unlocked.", f"पिकअप {job['id']} स्वीकार कर लिया गया! ग्राहक का फोन और पता अनलॉक हुआ।")[0])
@@ -2590,7 +2710,7 @@ elif current_role == "COLLECTOR":
                     w_tot = round(w_net * w_rt, 2)
                     st.markdown(f"### {tr('Total Payout:', 'कुल देय राशि:')[0]} ₹{w_tot:,.2f}")
                     
-                    if st.form_submit_button(tr("Issue Digital Receipt & Complete UPI Payout", "डिजिटल रसीद जारी करें व भुगतान पूरा करें")[0], type="primary", use_container_width=True):
+                    if st.form_submit_button(tr("Issue Digital Receipt & Complete UPI Payout", "डिजिटल रसीद जारी करें व भुगतान पूरा करें")[0], type="primary", width="stretch"):
                         r_no = f"RCP-2026-DEL-{int(time.time())%100000}"
                         r_h = generate_receipt_hash(r_no, tgt["user"], st.session_state.user_name, w_tot, w_net, str(datetime.datetime.now()))
                         tgt["status"] = "COMPLETED"
@@ -2628,14 +2748,15 @@ elif current_role == "COLLECTOR":
                     tr("Copper Wire", "तांबे का तार")[0],
                     tr("Aluminium Section", "एल्युमिनियम सेक्शन")[0]
                 ]
-                sm_mat = st.selectbox(tr("Category:", "सामग्री श्रेणी:")[0], mat_opts)
-                sm_wt = st.number_input(tr("Weight (kg):", "उपलब्ध वजन (किग्रा):")[0], min_value=10, max_value=2000, value=180, step=10)
+                sm_mat_idx = st.selectbox(tr("Category:", "सामग्री श्रेणी:")[0], range(len(mat_opts)), format_func=lambda i: mat_opts[i], key="col_sm_mat_idx")
+                sm_mat = mat_opts[sm_mat_idx]
+                sm_wt = st.number_input(tr("Weight (kg):", "उपलब्ध वजन (किग्रा):")[0], min_value=10, max_value=2000, value=180, step=10, key="col_sm_wt")
                 sm_veh = st.selectbox(tr("Transport Vehicle:", "परिवहन वाहन:")[0], [
                     "THREE_WHEELER (E-Rickshaw: ₹50 + ₹12/km)",
                     "MINI_TRUCK (Tata Ace: ₹90 + ₹18/km)",
                     "HAND_CART (Manual: ₹20 + ₹8/km)"
-                ])
-                sm_dist_filter = st.slider(tr("Max Distance (km):", "अधिकतम दूरी (किमी):")[0], 5, 50, 30)
+                ], key="col_sm_veh")
+                sm_dist_filter = st.slider(tr("Max Distance (km):", "अधिकतम दूरी (किमी):")[0], 5, 50, 30, key="col_sm_dist")
 
         with sm_c2:
             v_type = "THREE_WHEELER" if "THREE_WHEELER" in sm_veh else ("MINI_TRUCK" if "MINI_TRUCK" in sm_veh else "HAND_CART")
@@ -2717,7 +2838,7 @@ elif current_role == "COLLECTOR":
                             st.caption(f"{tr('Transport', 'भाड़ा')[0]}: ₹{alt['t_cost']:,.0f}")
                         with ac3:
                             st.markdown(f"**{tr('Net', 'शुद्ध')[0]}: ₹{alt['net']:,.2f}**")
-                            if st.button(tr("Select Buyer", "रीसाइक्लर चुनें")[0], key=f"sel_b_{alt['name'][:8]}", use_container_width=True):
+                            if st.button(tr("Select Buyer", "रीसाइक्लर चुनें")[0], key=f"sel_b_{alt['name'][:8]}", width="stretch"):
                                 st.success(tr(f"{alt['name']} selected! Lot assigned.", f"{alt['name']} चुना गया! लॉट असाइन हुआ।")[0])
 
             if ineligible:
@@ -2780,7 +2901,8 @@ elif current_role == "COLLECTOR":
         with pool_c2:
             st.markdown("##### " + tr("Pledge Scrap to Pool", "अपने स्क्रैप का योगदान दें")[0])
             pool_options = [f"{p['id']} — {p['name']}" for p in st.session_state.pools_data]
-            p_choice = st.selectbox(tr("Select Pooling Group:", "चुनें पूलिंग ग्रुप:")[0], pool_options)
+            p_choice_idx = st.selectbox(tr("Select Pooling Group:", "चुनें पूलिंग ग्रुप:")[0], range(len(pool_options)), format_func=lambda i: pool_options[i], key="col_pool_choice_idx")
+            p_choice = pool_options[p_choice_idx]
             chosen_p = next((p for p in st.session_state.pools_data if p["id"] in p_choice), st.session_state.pools_data[0])
             rem_kg_open = max(0, chosen_p["target"] - chosen_p["pledged"])
 
@@ -2811,7 +2933,7 @@ elif current_role == "COLLECTOR":
 
                 st.caption(tr("Fairness Guarantee: Your contribution is locked and can be withdrawn anytime before 100% target completion.", "निष्पक्षता गारंटी: आपका योगदान सुरक्षित रहेगा। 100% पूरा होने से पहले कभी भी वापस ले सकते हैं।")[0])
 
-                if st.button(tr("Lock Pledge into Pool", "पूल में स्क्रैप लॉक करें")[0], type="primary", use_container_width=True):
+                if st.button(tr("Lock Pledge into Pool", "पूल में स्क्रैप लॉक करें")[0], type="primary", width="stretch"):
                     rem_needed = max(0, chosen_p["target"] - chosen_p["pledged"])
                     if rem_needed <= 0:
                         st.warning(tr(f"Pool {chosen_p['id']} is already 100% full.", f"पूल {chosen_p['id']} पहले ही भर चुका है।")[0])
@@ -2959,7 +3081,7 @@ elif current_role == "BUSINESS":
         st.dataframe(pd.DataFrame([
             {"Facility": "Okhla Phase-III Central Bay 7", "Type": "Logistics & Pallets", "Status": "Active Primary"},
             {"Facility": "Saket District Centre Mall Outlet", "Type": "Retail Packaging", "Status": "Active Branch"},
-        ]), hide_index=True, use_container_width=True)
+        ]), hide_index=True, width="stretch")
 
         with st.form("book_commercial"):
             st.markdown("##### " + tr("Schedule Heavy Commercial Dispatch", "भारी वाहन प्रेषण बुक करें")[0])
@@ -3031,7 +3153,7 @@ elif current_role == "BUSINESS":
         st.dataframe(pd.DataFrame([
             {"Invoice #": "RCP-2026-DEL-0894", "Weight": "175.0 kg", "Amount": "₹6,895.00", "Payment": "UPI Verified", "Date": "2026-10-10"},
             {"Invoice #": "RCP-2026-DEL-0712", "Weight": "210.0 kg", "Amount": "₹8,120.00", "Payment": "Bank Transfer", "Date": "2026-09-28"},
-        ]), hide_index=True, use_container_width=True)
+        ]), hide_index=True, width="stretch")
 
         st.markdown(f"""
         <div style="background:#081C14; border:1px solid rgba(16, 185, 129, 0.4); border-radius:12px; padding:12px; margin-top:12px;">
@@ -3068,7 +3190,7 @@ elif current_role == "RECYCLER":
     r_col1, r_col2 = st.columns([1, 1], gap="large")
     with r_col1:
         st.markdown("#### " + tr("Published Factory Buying Rate Sheet", "प्रकाशित कारखाना खरीद दर पत्रक")[0])
-        st.dataframe(pd.DataFrame(st.session_state.recycler_offers), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(st.session_state.recycler_offers), hide_index=True, width="stretch")
 
         with st.form("new_rate"):
             st.markdown("##### + " + tr("Post New Buying Offer", "नई खरीद दर पोस्ट करें")[0])
@@ -3111,7 +3233,7 @@ elif current_role == "RECYCLER":
 
         if st.session_state.get("weighbridge_slips"):
             st.markdown("##### " + tr("Recorded Weighbridge Slips", "दर्ज वेजब्रिज पर्चियां")[0])
-            st.dataframe(pd.DataFrame(st.session_state["weighbridge_slips"]), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame(st.session_state["weighbridge_slips"]), hide_index=True, width="stretch")
 
 
 # =============================================================
@@ -3162,7 +3284,7 @@ elif current_role == "ADMIN":
             }
             for k in st.session_state.kyc_records
         ])
-        st.dataframe(kyc_df, hide_index=True, use_container_width=True)
+        st.dataframe(kyc_df, hide_index=True, width="stretch")
 
         st.divider()
         st.markdown("#### " + tr("Interactive 3-Card KYC Dossier Inspector", "पहचान दस्तावेज निरीक्षक")[0])
@@ -3224,7 +3346,7 @@ elif current_role == "ADMIN":
         d_b1, d_b2 = st.columns([1, 1])
         with d_b1:
             if cand["status"] != "APPROVED":
-                if st.button(tr(f"Approve 3-Point KYC for {cand['name']}", f"{cand['name']} का 3-बिंदु केवाईसी स्वीकृत करें")[0], type="primary", use_container_width=True):
+                if st.button(tr(f"Approve 3-Point KYC for {cand['name']}", f"{cand['name']} का 3-बिंदु केवाईसी स्वीकृत करें")[0], type="primary", width="stretch"):
                     cand["status"] = "APPROVED"
                     cand["reviewed_by"] = st.session_state.user_name
                     cand["aadhaar_status"] = "Verified UIDAI"
@@ -3242,7 +3364,7 @@ elif current_role == "ADMIN":
                 st.info(tr(f"{cand['name']} holds an active approved credential.", f"{cand['name']} का क्रेडेंशियल सक्रिय व स्वीकृत है।")[0])
 
         with d_b2:
-            if st.button(tr(f"Reject / Request Re-upload for {cand['name']}", f"{cand['name']} का दस्तावेज अस्वीकार / पुनः अपलोड अनुरोध")[0], use_container_width=True):
+            if st.button(tr(f"Reject / Request Re-upload for {cand['name']}", f"{cand['name']} का दस्तावेज अस्वीकार / पुनः अपलोड अनुरोध")[0], width="stretch"):
                 cand["status"] = "REJECTED (Re-upload requested)"
                 st.session_state.audit_logs.append({
                     "action": "REJECT_KYC",
@@ -3262,11 +3384,11 @@ elif current_role == "ADMIN":
 
         p_col1, p_col2, p_col3 = st.columns(3)
         with p_col1:
-            load_aadhaar = st.button(tr("Load Demo Aadhaar Match", "डेमो आधार मिलान लोड करें")[0], use_container_width=True)
+            load_aadhaar = st.button(tr("Load Demo Aadhaar Match", "डेमो आधार मिलान लोड करें")[0], width="stretch")
         with p_col2:
-            load_dl = st.button(tr("Load Demo DL Match", "डेमो ड्राइविंग लाइसेंस मिलान लोड करें")[0], use_container_width=True)
+            load_dl = st.button(tr("Load Demo DL Match", "डेमो ड्राइविंग लाइसेंस मिलान लोड करें")[0], width="stretch")
         with p_col3:
-            load_mismatch = st.button(tr("Load Demo Mismatch", "डेमो बेमेल (Mismatch) लोड करें")[0], use_container_width=True)
+            load_mismatch = st.button(tr("Load Demo Mismatch", "डेमो बेमेल (Mismatch) लोड करें")[0], width="stretch")
 
         if "bio_test_type" not in st.session_state:
             st.session_state.bio_test_type = "AADHAAR"
@@ -3295,7 +3417,7 @@ elif current_role == "ADMIN":
             doc_upload = st.file_uploader(tr("Upload ID Card (PNG/JPG)", "आईडी कार्ड अपलोड करें")[0], type=["png", "jpg", "jpeg", "webp"], key="st_doc_upload")
 
             if doc_upload:
-                st.image(doc_upload, caption=tr("Uploaded Government Document", "अपलोड किया गया सरकारी दस्तावेज")[0], use_container_width=True)
+                st.image(doc_upload, caption=tr("Uploaded Government Document", "अपलोड किया गया सरकारी दस्तावेज")[0], width="stretch")
             elif st.session_state.bio_test_type == "DL":
                 dl_svg = get_dl_card_svg("Shyam Sundar Sharma", "RJ-14-2022-00455", "LMV-TR")
                 st.markdown(f'<img src="{dl_svg}" style="width:100%; border-radius:12px; border:1px solid #38BDF8; display:block;">', unsafe_allow_html=True)
@@ -3319,7 +3441,7 @@ elif current_role == "ADMIN":
                 live_img = st.file_uploader(tr("Upload Live Selfie Photo", "लाइव सेल्फी अपलोड करें")[0], type=["png", "jpg", "jpeg", "webp"], key="st_selfie_upload")
 
             if live_img:
-                st.image(live_img, caption=tr("Captured Live Verification Selfie", "खींची गई लाइव सेल्फी")[0], use_container_width=True)
+                st.image(live_img, caption=tr("Captured Live Verification Selfie", "खींची गई लाइव सेल्फी")[0], width="stretch")
             else:
                 is_match_sim = (st.session_state.bio_test_type != "MISMATCH")
                 sim_name = "Ramesh Kumar Sahu" if st.session_state.bio_test_type == "AADHAAR" else "Shyam Sundar Sharma"
@@ -3328,7 +3450,7 @@ elif current_role == "ADMIN":
 
         st.divider()
 
-        if st.button(tr("Run AI Biometric Photo Match", "एआई बायोमेट्रिक फोटो मिलान चलाएं")[0], type="primary", use_container_width=True):
+        if st.button(tr("Run AI Biometric Photo Match", "एआई बायोमेट्रिक फोटो मिलान चलाएं")[0], type="primary", width="stretch"):
             with st.spinner(tr("Analyzing biometric landmarks, inter-pupillary distance, and document security watermark...", "बायोमेट्रिक लैंडमार्क, पुतलियों की दूरी और सुरक्षा वॉटरमार्क का विश्लेषण हो रहा है...")[0]):
                 time.sleep(0.6)
                 is_mismatch = (st.session_state.bio_test_type == "MISMATCH")
@@ -3378,7 +3500,7 @@ elif current_role == "ADMIN":
                         "biometric_seal": "SHA256:7f8a92b9381c0029adbe991a0f8b1c"
                     })
 
-                if st.button(tr("Authorize Partner in Platform Registry Now", "साथी को प्लेटफॉर्म रजिस्ट्री में अधिकृत करें")[0], use_container_width=True):
+                if st.button(tr("Authorize Partner in Platform Registry Now", "साथी को प्लेटफॉर्म रजिस्ट्री में अधिकृत करें")[0], width="stretch"):
                     st.session_state.audit_logs.insert(0, {
                         "action": "AI_PHOTO_MATCH_VERIFIED",
                         "user": st.session_state.user_name,
@@ -3417,7 +3539,7 @@ elif current_role == "ADMIN":
         st.dataframe(pd.DataFrame([
             {"Anomaly ID": "ANM-2026-081", "Entity": "Domestic Account #482", "Detected Issue": "Weight spike: 320 kg for domestic apartment", "Severity": "MEDIUM", "Status": "RESOLVED (Verified Home Renovation)"},
             {"Anomaly ID": "ANM-2026-082", "Entity": "Collector Ramu Paswan", "Detected Issue": "Copper price spread +14% above Mandi", "Severity": "LOW", "Status": "CLEARED (Grade 1 Millberry)"},
-        ]), hide_index=True, use_container_width=True)
+        ]), hide_index=True, width="stretch")
 
     with a_tab4:
         st.markdown("#### " + tr("Free Cloud Database Connectivity Manager", "क्लाउड डेटाबेस कनेक्टिविटी प्रबंधक")[0])
@@ -3467,9 +3589,9 @@ elif current_role == "ADMIN":
             )
             col_b1, col_b2 = st.columns(2)
             with col_b1:
-                submit_db = st.form_submit_button(tr("Test & Connect Cloud Database", "क्लाउड डेटाबेस कनेक्ट करें")[0], type="primary", use_container_width=True)
+                submit_db = st.form_submit_button(tr("Test & Connect Cloud Database", "क्लाउड डेटाबेस कनेक्ट करें")[0], type="primary", width="stretch")
             with col_b2:
-                sync_now = st.form_submit_button(tr("Force Immediate Cloud Sync", "तत्काल क्लाउड सिंक करें")[0], use_container_width=True)
+                sync_now = st.form_submit_button(tr("Force Immediate Cloud Sync", "तत्काल क्लाउड सिंक करें")[0], width="stretch")
 
             if submit_db:
                 db_cfg["provider"] = preset_choice.split("(")[0].strip()
@@ -3491,7 +3613,7 @@ elif current_role == "ADMIN":
 
     with a_tab5:
         st.markdown("#### " + tr("Immutable Cryptographic Audit Ledger", "अपरिवर्तनीय ऑडिट लेजर")[0])
-        st.dataframe(pd.DataFrame(st.session_state.audit_logs), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(st.session_state.audit_logs), hide_index=True, width="stretch")
 
 
 # =============================================================
@@ -3506,93 +3628,45 @@ with st.container(border=True):
         "नीचे माइक्रोफोन बटन से हिंदी, हिंग्लिश या अंग्रेजी में बोलें (या टाइप / त्वरित कमांड चुनें)। आदेश तुरंत वास्तविक ऐप एक्शन चलाएंगे।"
     )[0])
 
-    # Real Browser Web Speech API Microphone Capture Widget (hi-IN / en-IN)
-    voice_lang_code = "hi-IN" if is_hi else "en-IN"
-    mic_widget_html = f"""
-    <div style="font-family:'Plus Jakarta Sans','Noto Sans Devanagari',sans-serif; background:#091A12; border:1px solid #10B981; border-radius:12px; padding:12px 14px; color:#E2E8F0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-        <div style="flex:1; min-width:220px;">
-            <div style="font-size:12px; font-weight:700; color:#6EE7B7;">Browser Microphone ({voice_lang_code})</div>
-            <div id="vs-status" style="font-size:12px; color:#A7F3D0; margin-top:2px;">Click 'Start Mic' and speak a command (e.g. "सेटिंग्स खोलो", "भाषा हिंदी कर दो", "डार्क मोड चालू करो").</div>
-            <div id="vs-out" style="font-size:14px; font-weight:700; color:#F4FDF8; margin-top:4px; min-height:20px;"></div>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-            <button id="vs-btn" onclick="startVoice()" style="background:#10B981; color:#052e16; border:none; border-radius:8px; padding:8px 14px; font-weight:800; cursor:pointer;">Start Mic</button>
-            <button id="vs-copy" onclick="copyCmd()" style="background:#0F291E; color:#A7F3D0; border:1px solid #10B981; border-radius:8px; padding:8px 12px; font-weight:700; cursor:pointer; display:none;">Copy Text</button>
-        </div>
-    </div>
-    <script>
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        const statusEl = document.getElementById('vs-status');
-        const outEl = document.getElementById('vs-out');
-        const btnEl = document.getElementById('vs-btn');
-        const copyEl = document.getElementById('vs-copy');
-        let lastText = '';
-        let rec = null;
-
-        if (!SR) {{
-            statusEl.textContent = 'Web Speech Recognition is not supported in this browser (use Chrome/Edge or type below).';
-            btnEl.disabled = true;
-            btnEl.style.opacity = '0.5';
-        }}
-
-        function startVoice() {{
-            if (!SR) return;
-            try {{
-                if (rec) rec.abort();
-                rec = new SR();
-                rec.lang = '{voice_lang_code}';
-                rec.interimResults = true;
-                rec.continuous = false;
-                rec.onstart = () => {{
-                    statusEl.textContent = 'Listening... speak now in Hindi, Hinglish, or English.';
-                    btnEl.textContent = 'Listening...';
-                }};
-                rec.onresult = (e) => {{
-                    let t = '';
-                    for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-                    lastText = t.trim();
-                    outEl.textContent = lastText;
-                    copyEl.style.display = lastText ? 'inline-block' : 'none';
-                }};
-                rec.onerror = (e) => {{
-                    btnEl.textContent = 'Start Mic';
-                    if (e.error === 'not-allowed' || e.error === 'permission-denied') {{
-                        statusEl.textContent = 'Microphone permission denied. Please allow mic access in browser settings or type below.';
-                    }} else {{
-                        statusEl.textContent = 'Could not capture speech (' + e.error + '). Please try again or type below.';
-                    }}
-                }};
-                rec.onend = () => {{
-                    btnEl.textContent = 'Start Mic';
-                    if (lastText) {{
-                        statusEl.textContent = 'Captured! Click Copy Text and paste into the command box below to execute.';
-                        if (window.speechSynthesis) {{
-                            try {{
-                                const u = new SpeechSynthesisUtterance(lastText);
-                                u.lang = '{voice_lang_code}';
-                                window.speechSynthesis.speak(u);
-                            }} catch(_) {{}}
-                        }}
-                    }}
-                }};
-                rec.start();
-            }} catch(err) {{
-                statusEl.textContent = 'Microphone unavailable: ' + err.message;
-                btnEl.textContent = 'Start Mic';
-            }}
-        }}
-
-        function copyCmd() {{
-            if (!lastText) return;
-            navigator.clipboard?.writeText(lastText).then(() => {{
-                statusEl.textContent = 'Copied! Paste into the Command Input below and press Execute Command.';
-            }}).catch(() => {{
-                statusEl.textContent = 'Select and copy the text above, then paste it into the Command Input below.';
-            }});
-        }}
-    </script>
-    """
-    components.html(mic_widget_html, height=118)
+    # Direct Native Microphone Recording -> Gemini Audio Transcription -> Immediate Real Action
+    st.markdown(f"**{tr('Direct Microphone (No Copy-Paste Needed)', 'सीधा माइक्रोफोन (बोलें और तुरंत आदेश चलाएं)')[0]}**")
+    audio_cmd = st.audio_input(
+        tr("Record a Hindi, Hinglish, or English command", "हिंदी, हिंग्लिश या अंग्रेजी में कमांड रिकॉर्ड करें")[0],
+        key="native_voice_mic_input",
+    )
+    if audio_cmd is not None:
+        audio_bytes = audio_cmd.getvalue()
+        audio_hash = hashlib.sha256(audio_bytes).hexdigest()
+        if st.session_state.get("last_processed_audio_hash") != audio_hash:
+            st.session_state["last_processed_audio_hash"] = audio_hash
+            audio_mime = getattr(audio_cmd, "type", None) or "audio/wav"
+            with st.spinner(tr("Understanding your voice command...", "आपका वॉयस आदेश समझा जा रहा है...")[0]):
+                transcript_txt, audio_err = transcribe_voice_command_with_gemini(audio_bytes, audio_mime)
+            if audio_err == "NO_API_KEY":
+                st.session_state.voice_last_feedback = (
+                    False,
+                    tr(
+                        "Direct audio transcription needs GEMINI_API_KEY in Streamlit Secrets. You can still type or click any quick command below.",
+                        "सीधे ऑडियो ट्रांसक्रिप्शन के लिए Streamlit Secrets में GEMINI_API_KEY जोड़ें। आप नीचे टाइप या क्लिक भी कर सकते हैं।"
+                    )[0],
+                )
+                st.rerun()
+            elif audio_err:
+                st.session_state.voice_last_feedback = (
+                    False,
+                    tr(f"Could not transcribe audio ({audio_err}). Please try again or type below.", f"ऑडियो समझ नहीं आया ({audio_err})। कृपया दोबारा प्रयास करें।")[0],
+                )
+                st.rerun()
+            elif not transcript_txt:
+                st.session_state.voice_last_feedback = (
+                    False,
+                    tr("No clear speech detected. Please speak closer to the microphone and try again.", "कोई स्पष्ट आवाज़ नहीं सुनाई दी। कृपया माइक के पास बोलकर दोबारा प्रयास करें।")[0],
+                )
+                st.rerun()
+            else:
+                ok, msg = parse_and_execute_voice_command(transcript_txt)
+                st.session_state.voice_last_feedback = (ok, f'"{transcript_txt}" → {msg}')
+                st.rerun()
 
     vc1, vc2 = st.columns([4, 1])
     with vc1:
@@ -3603,7 +3677,7 @@ with st.container(border=True):
             label_visibility="collapsed"
         )
     with vc2:
-        exec_voice_btn = st.button(tr("Execute Command", "आदेश चलाएं")[0], key="exec_voice_cmd_btn", type="primary", use_container_width=True)
+        exec_voice_btn = st.button(tr("Execute Command", "आदेश चलाएं")[0], key="exec_voice_cmd_btn", type="primary", width="stretch")
 
     if exec_voice_btn:
         ok, msg = parse_and_execute_voice_command(typed_cmd)
@@ -3624,7 +3698,7 @@ with st.container(border=True):
     qcols = st.columns(4)
     for idx_q, (q_label, q_key) in enumerate(quick_cmds):
         with qcols[idx_q % 4]:
-            if st.button(q_label, key=q_key, use_container_width=True):
+            if st.button(q_label, key=q_key, width="stretch"):
                 ok, msg = parse_and_execute_voice_command(q_label)
                 st.session_state.voice_last_feedback = (ok, msg)
                 st.rerun()
