@@ -21,8 +21,30 @@ import io
 import os
 import re
 from pathlib import Path
+from urllib.parse import quote_plus
 from PIL import Image
 import streamlit.components.v1 as components
+
+
+def gmaps_search_url(address: str = "", lat=None, lng=None) -> str:
+    """Build a direct Google Maps link to view a pickup address or coordinates."""
+    addr = str(address or "").strip()
+    if addr:
+        return f"https://www.google.com/maps/search/?api=1&query={quote_plus(addr)}"
+    if lat is not None and lng is not None:
+        return f"https://www.google.com/maps/search/?api=1&query={lat},{lng}"
+    return "https://www.google.com/maps"
+
+
+def gmaps_directions_url(destination: str = "", lat=None, lng=None, waypoints=None) -> str:
+    """Build a direct Google Maps turn-by-turn directions URL (optional multi-stop waypoints)."""
+    dest = str(destination or "").strip() or (f"{lat},{lng}" if lat is not None and lng is not None else "")
+    url = f"https://www.google.com/maps/dir/?api=1&destination={quote_plus(dest)}"
+    if waypoints:
+        wp_clean = [str(w).strip() for w in waypoints if str(w).strip()]
+        if wp_clean:
+            url += "&waypoints=" + quote_plus("|".join(wp_clean))
+    return url
 
 # -------------------------------------------------------------
 # 0. Gemini Vision Multimodal Scrap Inspection Helper
@@ -2526,6 +2548,11 @@ if current_role == "HOUSEHOLD":
             ]
             h_slot = st.selectbox(tr("Preferred Time Window", "सुविधाजनक समय स्लॉट")[0], slot_choices)
             h_addr = st.text_input(tr("Doorstep Pickup Address", "पिकअप का पता")[0], value=st.session_state.get("default_address", "South Extension II, Block C, New Delhi"))
+            st.link_button(
+                tr("Verify Pickup Address on Google Maps", "Google Maps पर पता सत्यापित करें")[0],
+                url=gmaps_search_url(h_addr),
+                width="stretch",
+            )
 
             payout_subtext = tr(
                 "Approx estimate only • Final payout calculated after collector weighs scrap on calibrated scale",
@@ -2649,7 +2676,7 @@ if current_role == "HOUSEHOLD":
             st.markdown("---")
             st.markdown("##### " + tr("Neighborhood Collector Radar Map", "नजदीकी कबाड़ीवाला रडार मैप")[0])
             m = folium.Map(location=[28.5684, 77.2195], zoom_start=13)
-            folium.Marker([28.5684, 77.2195], tooltip="My Doorstep Location", icon=folium.Icon(color="green", icon="home")).add_to(m)
+            folium.Marker([28.5684, 77.2195], tooltip=f"Pickup: {h_addr}", icon=folium.Icon(color="green", icon="home")).add_to(m)
             folium.Marker([28.5720, 77.2250], tooltip="Ramu Paswan (Kavach Certified)", icon=folium.Icon(color="blue", icon="truck", prefix="fa")).add_to(m)
             folium.Marker([28.5610, 77.2110], tooltip="Mohammad Farooq (Mini Truck)", icon=folium.Icon(color="orange", icon="truck", prefix="fa")).add_to(m)
             st_folium(m, height=230, use_container_width=True)
@@ -2823,11 +2850,19 @@ elif current_role == "COLLECTOR":
                             </div>
                             """, unsafe_allow_html=True)
 
-                        if st.button(tr(f"Accept Pickup Job ({job['id']})", f"पिकअप स्वीकार करें ({job['id']})")[0], key=f"k_acc_{job['id']}", type="primary", width="stretch"):
-                            job["status"] = "ACCEPTED"
-                            job["assigned_collector"] = st.session_state.user_name
-                            st.success(tr(f"Pickup {job['id']} accepted! Customer contact & address unlocked.", f"पिकअप {job['id']} स्वीकार कर लिया गया! ग्राहक का फोन और पता अनलॉक हुआ।")[0])
-                            st.rerun()
+                        jb1, jb2 = st.columns(2)
+                        with jb1:
+                            if st.button(tr(f"Accept Pickup Job ({job['id']})", f"पिकअप स्वीकार करें ({job['id']})")[0], key=f"k_acc_{job['id']}", type="primary", width="stretch"):
+                                job["status"] = "ACCEPTED"
+                                job["assigned_collector"] = st.session_state.user_name
+                                st.success(tr(f"Pickup {job['id']} accepted! Customer contact & address unlocked.", f"पिकअप {job['id']} स्वीकार कर लिया गया! ग्राहक का फोन और पता अनलॉक हुआ।")[0])
+                                st.rerun()
+                        with jb2:
+                            st.link_button(
+                                tr("Open in Google Maps", "Google Maps में खोलें")[0],
+                                url=gmaps_directions_url(job.get("area", ""), job.get("lat"), job.get("lng")),
+                                width="stretch",
+                            )
             else:
                 st.info(tr("No open pickups currently available. All scheduled orders have been collected.", "वर्तमान में कोई खुला पिकअप नहीं है। सभी ऑर्डर्स पूरे हो चुके हैं।")[0])
 
@@ -2837,6 +2872,12 @@ elif current_role == "COLLECTOR":
             if accepted_jobs:
                 sel_j = st.selectbox(tr("Select Active Pickup:", "चुनें चालू पिकअप:")[0], [p["id"] for p in accepted_jobs])
                 tgt = next(p for p in accepted_jobs if p["id"] == sel_j)
+                st.caption(f"{tr('Pickup Address', 'पिकअप पता')[0]}: **{tgt.get('area', 'N/A')}**")
+                st.link_button(
+                    tr("Navigate to Customer Location (Google Maps)", "ग्राहक लोकेशन पर नेविगेट करें (Google Maps)")[0],
+                    url=gmaps_directions_url(tgt.get("area", ""), tgt.get("lat"), tgt.get("lng")),
+                    width="stretch",
+                )
                 
                 with st.form("weigh_form"):
                     st.write(f"**{tr('Customer', 'ग्राहक')[0]}:** {tgt['user']} (Phone: {tgt.get('phone', '+91 98290 00000')})")
@@ -3058,6 +3099,11 @@ elif current_role == "COLLECTOR":
                     st.progress(pct / 100.0)
                     st.write(f"{tr('Progress', 'प्रगति')[0]}: **{p['pledged']} / {p['target']} kg ({pct}%)** • {tr('Remaining', 'शेष')[0]}: **{rem} kg**")
                     st.markdown(f"{tr('Bulk Rate', 'बल्क दर')[0]}: **₹{p['rate']}/kg** *({tr('Solo Rate', 'अकेले बेचने पर दर')[0]}: ₹{p['solo']}/kg, {tr('Pool Bonus', 'पूलिंग बोनस')[0]}: +₹{bonus}/kg)*")
+                    st.link_button(
+                        tr(f"Open Hub in Google Maps ({p['hub']})", f"हब लोकेशन खोलें ({p['hub']})")[0],
+                        url=gmaps_directions_url(p["hub"]),
+                        width="stretch",
+                    )
 
         with pool_c2:
             st.markdown("##### " + tr("Pledge Scrap to Pool", "अपने स्क्रैप का योगदान दें")[0])
@@ -3176,26 +3222,58 @@ elif current_role == "COLLECTOR":
 
     with col_tab2:
         st.markdown("#### " + tr("EcoRoute Smart Route Navigation", "इको-रूट टीएसपी स्मार्ट रूट नेविगेशन")[0])
-        st.caption(tr("Travelling Salesperson Problem (TSP) algorithm orders all pending pickups into the shortest fuel-efficient loop:", "कम से कम ईंधन खर्च में सारे पिकअप पूरे करने के लिए इष्टतम मार्ग क्रम:")[0])
+        st.caption(tr("Live pickup stops synced with Google Maps — click any stop or launch the full multi-stop route:", "सक्रिय पिकअप Google Maps से जुड़े हैं — किसी भी स्टॉप पर क्लिक करें या पूरा रूट खोलें:")[0])
 
-        st.markdown(f"""
-        <div style="background:#062316; border:1px solid rgba(16, 185, 129, 0.4); border-radius:12px; padding:12px; margin-bottom:12px;">
-            <b style="color:#6EE7B7;">{tr("Optimized Route Sequence:", "इष्टतम संग्रह मार्ग:")[0]}</b><br>
-            <span style="color:#A7F3D0; font-size:13px;">
-                <b>Stop 1:</b> South Extension II (REQ-101) -> 
-                <b>Stop 2:</b> Saket District Centre (REQ-103) -> 
-                <b>Stop 3:</b> EcoPlast Recycling Mill (Okhla Hub)
-            </span><br>
-            <span style="color:#34D399; font-size:12px;">{tr("Total Distance: 14.2 km (38% fuel saved • 2.8L conserved)", "कुल दूरी: 14.2 किमी (38% ईंधन की बचत • 2.8 लीटर बचा)")[0]}</span>
-        </div>
-        """, unsafe_allow_html=True)
+        active_stops = [p for p in st.session_state.pickups if p["status"] in ("OPEN", "ACCEPTED")]
+        plant_dest = "Okhla Phase 3 Industrial Area, New Delhi"
+        plant_coords = [28.5355, 77.2728]
 
-        m_tsp = folium.Map(location=[28.5484, 77.2400], zoom_start=12)
-        folium.Marker([28.5684, 77.2195], tooltip="Stop 1: South Extension II", icon=folium.Icon(color="green", icon="1", prefix="fa")).add_to(m_tsp)
-        folium.Marker([28.5284, 77.2185], tooltip="Stop 2: Saket District Centre", icon=folium.Icon(color="blue", icon="2", prefix="fa")).add_to(m_tsp)
-        folium.Marker([28.5355, 77.2728], tooltip="Stop 3: Okhla Recycling Plant", icon=folium.Icon(color="red", icon="flag")).add_to(m_tsp)
-        folium.PolyLine([[28.5684, 77.2195], [28.5284, 77.2185], [28.5355, 77.2728]], color="#10B981", weight=4, opacity=0.8).add_to(m_tsp)
-        st_folium(m_tsp, height=320, use_container_width=True)
+        if active_stops:
+            waypoints = [p.get("area", "") for p in active_stops if p.get("area")]
+            multi_url = gmaps_directions_url(plant_dest, waypoints=waypoints[:8])
+            st.link_button(
+                tr(f"Open Full {len(active_stops)}-Stop Route in Google Maps", f"पूरा {len(active_stops)}-स्टॉप रूट Google Maps में खोलें")[0],
+                url=multi_url,
+                type="primary",
+                width="stretch",
+            )
+            route_pts = []
+            center_lat = sum(float(p.get("lat", 28.55)) for p in active_stops) / len(active_stops)
+            center_lng = sum(float(p.get("lng", 77.23)) for p in active_stops) / len(active_stops)
+            m_tsp = folium.Map(location=[center_lat, center_lng], zoom_start=12)
+
+            for idx_s, stop in enumerate(active_stops, 1):
+                s_lat = float(stop.get("lat", 28.55))
+                s_lng = float(stop.get("lng", 77.23))
+                route_pts.append([s_lat, s_lng])
+                marker_color = "blue" if stop["status"] == "ACCEPTED" else "green"
+                folium.Marker(
+                    [s_lat, s_lng],
+                    tooltip=f"Stop {idx_s}: {stop['id']} — {stop.get('area', '')}",
+                    icon=folium.Icon(color=marker_color, icon="map-marker", prefix="fa"),
+                ).add_to(m_tsp)
+
+                sc1, sc2 = st.columns([3, 1])
+                with sc1:
+                    st.markdown(f"**Stop {idx_s} ({stop['id']} • {stop['status']}):** {stop.get('area', 'N/A')} — *{stop['materials']}*")
+                with sc2:
+                    st.link_button(
+                        tr("Directions (Maps)", "रास्ता (Maps)")[0],
+                        url=gmaps_directions_url(stop.get("area", ""), s_lat, s_lng),
+                        width="stretch",
+                    )
+
+            route_pts.append(plant_coords)
+            folium.Marker(plant_coords, tooltip=f"Final Stop: {plant_dest}", icon=folium.Icon(color="red", icon="flag")).add_to(m_tsp)
+            folium.PolyLine(route_pts, color="#10B981", weight=4, opacity=0.85).add_to(m_tsp)
+            st_folium(m_tsp, height=340, use_container_width=True)
+        else:
+            st.info(tr("No open or accepted pickups to route right now. All pickups are completed!", "रूट के लिए अभी कोई खुला या स्वीकृत पिकअप नहीं है।")[0])
+            st.link_button(
+                tr("Directions to Okhla Recycling Plant (Google Maps)", "ओखला रीसाइक्लिंग प्लांट का रास्ता (Google Maps)")[0],
+                url=gmaps_directions_url(plant_dest, plant_coords[0], plant_coords[1]),
+                width="stretch",
+            )
 
     with col_tab3:
         st.markdown("#### " + tr("3-Point KYC Identity & Safety Credentials", "3-बिंदु पहचान व सुरक्षा प्रमाण पत्र")[0])
