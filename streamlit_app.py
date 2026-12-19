@@ -1393,7 +1393,7 @@ if "pickups" not in st.session_state:
             "status": "OPEN",
             "assigned_collector": None,
             "created_at": "2026-10-12 09:30",
-            "photo_svg": get_scrap_svg("paper", "Bundled Kraft Cardboard & Daily Newspapers"),
+            "photo_svg": REAL_SCRAP_IMAGES["paper"],
             "ai_vision": "Baled corrugated kraft cardboard boxes (approx 18.5 kg) with clean dry newspapers (9.5 kg). Volumetric packing factor indicates low moisture (<3%). No heavy chemical contamination.",
             "ai_weight_details": "Calculated: 28.0 kg (±1.2 kg) | Volumetric Density: 0.12 g/cm³ | Purity: 97.4%"
         },
@@ -1414,7 +1414,7 @@ if "pickups" not in st.session_state:
             "receipt_number": "RCP-2026-DEL-0894",
             "receipt_hash": "9e7b28fc083a3d5b0018a1a310bb2447d25e0a9437d8fca02d13bb22283a0058",
             "created_at": "2026-10-10 11:15",
-            "photo_svg": get_scrap_svg("ewaste", "Decommissioned Telecom Server Boards & Cartons"),
+            "photo_svg": REAL_SCRAP_IMAGES["ewaste"],
             "ai_vision": "Commercial packaging scrap mixed with 35kg IT circuit boards, server power supply units, and copper heatsinks.",
             "ai_weight_details": "Calculated: 175.0 kg | Verified with TrustWeigh Bluetooth Scale"
         },
@@ -1433,7 +1433,7 @@ if "pickups" not in st.session_state:
             "status": "OPEN",
             "assigned_collector": None,
             "created_at": "2026-10-12 10:00",
-            "photo_svg": get_scrap_svg("plastic", "Sorted Clear PET Beverage Bottles & Aluminium Cans"),
+            "photo_svg": REAL_SCRAP_IMAGES["plastic"],
             "ai_vision": "High-purity post-consumer clear PET bottles (optical grade) stored in wire mesh crates with flattened beverage cans.",
             "ai_weight_details": "Calculated: 63.0 kg (±2.5 kg) | Volumetric Density: 0.045 g/cm³ | Ready for Baler"
         },
@@ -2392,7 +2392,7 @@ if current_role == "HOUSEHOLD":
                         "यह अनुमानित वजन संदर्भ नमूने की वस्तुओं की संख्या, सामान्य इकाई वजन और पैकिंग घनत्व पर आधारित है (केवल डेमो नमूना)।"
                     )[0]
                     comp_breakdown = chosen_sample["comp"][0]
-                    current_photo_uri = get_scrap_svg(mat_key, chosen_sample["name"][0].split("(")[0].strip())
+                    current_photo_uri = REAL_SCRAP_IMAGES.get(mat_key, REAL_SCRAP_IMAGES["others"])
 
             # Red mandatory weight disclaimer string
             guess_weight_red_note = tr(
@@ -2411,8 +2411,8 @@ if current_role == "HOUSEHOLD":
                     )
                     st.image(up_img, caption=cap_txt, width="stretch")
                 else:
-                    img_data_uri = current_photo_uri if current_photo_uri else get_scrap_svg(mat_key, chosen_sample["name"][0].split("(")[0].strip())
-                    st.markdown(render_scrap_img_tag(mat_key, chosen_sample["name"][0], img_data_uri, height_px=220), unsafe_allow_html=True)
+                    fallback_svg_uri = get_scrap_svg(mat_key, chosen_sample["name"][0].split("(")[0].strip())
+                    st.markdown(render_scrap_img_tag(mat_key, chosen_sample["name"][0], fallback_svg_uri, height_px=220), unsafe_allow_html=True)
                     st.caption(tr(f"Benchmark Reference Photo: {chosen_sample['name'][0].split('(')[0].strip()}", f"मानक संदर्भ फोटो: {chosen_sample['name'][0].split('(')[0].strip()}")[0])
 
                 if ai_status == "NON_SCRAP":
@@ -2536,7 +2536,7 @@ if current_role == "HOUSEHOLD":
             </div>
             """, unsafe_allow_html=True)
 
-            final_photo_to_save = current_photo_uri if (has_photo and current_photo_uri) else get_scrap_svg(mat_key, selected_cat["short_name"])
+            final_photo_to_save = current_photo_uri if (has_photo and current_photo_uri) else REAL_SCRAP_IMAGES.get(mat_key, REAL_SCRAP_IMAGES["others"])
 
             btn_label = tr("Confirm & Schedule Doorstep Pickup with Photo", "फोटो सहित डोरस्टेप पिकअप बुक करें")[0] if has_photo else tr("Confirm & Schedule Doorstep Pickup", "डोरस्टेप पिकअप बुक करें")[0]
 
@@ -2664,8 +2664,25 @@ elif current_role == "COLLECTOR":
                     with st.container(border=True):
                         jc1, jc2 = st.columns([1, 2])
                         with jc1:
-                            photo_data = job.get("photo_svg", get_scrap_svg("plastic", job["materials"]))
-                            st.markdown(f'<img src="{photo_data}" style="width:100%; height:110px; object-fit:cover; border-radius:10px; border:1px solid rgba(16, 185, 129, 0.4); display:block;">', unsafe_allow_html=True)
+                            raw_photo = str(job.get("photo_svg", ""))
+                            mat_l = str(job.get("materials", "")).lower()
+                            inferred_cat = (
+                                "paper" if any(w in mat_l for w in ["paper", "cardboard", "kraft", "carton", "news"])
+                                else "ewaste" if any(w in mat_l for w in ["e-waste", "ewaste", "server", "board", "pcb", "electronic"])
+                                else "metal" if any(w in mat_l for w in ["copper", "iron", "steel", "brass", "aluminium", "metal"])
+                                else "glass" if "glass" in mat_l
+                                else "rubber" if any(w in mat_l for w in ["rubber", "tyre", "tire"])
+                                else "plastic" if any(w in mat_l for w in ["plastic", "pet", "hdpe", "polymer"])
+                                else "others"
+                            )
+                            # Always preserve real uploaded photos; replace any legacy SVG placeholder with verified real photo
+                            if raw_photo.startswith("https://") or (raw_photo.startswith("data:image/") and not raw_photo.startswith("data:image/svg+xml")):
+                                photo_data = raw_photo
+                            else:
+                                photo_data = REAL_SCRAP_IMAGES.get(inferred_cat, REAL_SCRAP_IMAGES["others"])
+                            fallback_svg = html.escape(get_scrap_svg(inferred_cat, job["materials"]), quote=True)
+                            safe_alt = html.escape(str(job["materials"]))
+                            st.markdown(f'<img src="{photo_data}" alt="{safe_alt}" loading="lazy" onerror="this.onerror=null;this.src=\'{fallback_svg}\';" style="width:100%; height:110px; object-fit:cover; border-radius:10px; border:1px solid rgba(16, 185, 129, 0.4); display:block;">', unsafe_allow_html=True)
                             st.caption(tr("Scrap Photo Attached", "स्क्रैप फोटो संलग्न")[0])
                         with jc2:
                             st.markdown(f"**{job['materials']}**")
@@ -2675,7 +2692,7 @@ elif current_role == "COLLECTOR":
 
                         with st.expander(tr(f"Inspect Scrap Photo & AI Details ({job['id']})", f"ग्राहक स्क्रैप फोटो व AI विवरण जांचें ({job['id']})")[0]):
                             st.markdown("##### " + tr("Full Scrap Photograph:", "पूर्ण स्क्रैप फोटोग्राफ:")[0])
-                            st.markdown(f'<img src="{photo_data}" style="width:100%; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.6); margin-bottom:10px; display:block;">', unsafe_allow_html=True)
+                            st.markdown(f'<img src="{photo_data}" alt="{safe_alt}" loading="lazy" onerror="this.onerror=null;this.src=\'{fallback_svg}\';" style="width:100%; max-height:320px; object-fit:cover; border-radius:12px; border:1px solid rgba(16, 185, 129, 0.6); margin-bottom:10px; display:block;">', unsafe_allow_html=True)
                             st.markdown(f"""
                             <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.3); border-radius:10px; padding:12px; font-size:13px; color:#A7F3D0; margin-bottom:10px;">
                                 <b>{tr("AI Vision Model Scene Analysis:", "एआई विजन मॉडल का दृश्य विवरण:")[0]}</b><br>
@@ -3130,7 +3147,7 @@ elif current_role == "BUSINESS":
                     "status": "OPEN",
                     "assigned_collector": None,
                     "created_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                    "photo_svg": get_scrap_svg(mat_info["svg_key"], b_mat),
+                    "photo_svg": REAL_SCRAP_IMAGES.get(mat_info["svg_key"], REAL_SCRAP_IMAGES["others"]),
                     "ai_vision": f"Commercial bulk dispatch request at {b_bay} linked to pooling consignment {new_pool_id}.",
                     "ai_weight_details": f"Approx Declared: ~{b_ton:.1f} kg | Bulk Rate: ₹{mat_info['rate']}/kg | Pool: {new_pool_id}",
                 })
