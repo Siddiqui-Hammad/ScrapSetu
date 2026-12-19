@@ -1931,20 +1931,11 @@ if current_role == "HOUSEHOLD":
                 wt_reason_html = html.escape(wt_reasoning_text)
 
                 if ai_status == "NON_SCRAP":
-                    st.markdown(f"""
-<div style="background:#2A0D0D; border:1.5px solid #EF4444; border-radius:14px; padding:16px; margin-top:12px;">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-        <b style="color:#FCA5A5; font-size:1.02rem;">{tr("No Recyclable Scrap Detected", "कोई पुनर्चक्रण योग्य कबाड़ नहीं मिला")[0]}</b>
-        <span style="background:rgba(239, 68, 68, 0.2); color:#FCA5A5; padding:2px 8px; border-radius:999px; font-weight:800; font-size:11px; border:1px solid #EF4444;">
-            {tr("REJECTED / NOT SCRAP", "कबाड़ नहीं")[0]}
-        </span>
-    </div>
-    <hr style="margin:8px 0; border-color:rgba(239, 68, 68, 0.35);">
-    <p style="color:#FEE2E2; font-size:0.9rem; margin-bottom:6px;"><b>{tr("Detected in Photo:", "फोटो में क्या दिखा:")[0]}</b> {html.escape(mat_name)}</p>
-    <p style="color:#FECACA; font-size:0.86rem; line-height:1.45; margin-bottom:8px;">"{obs_html}"</p>
-    <p style="color:#FCA5A5; font-size:0.82rem; font-weight:700; margin:0;">{tr("Please upload or capture a clear photo of actual recyclable scrap material.", "कृपया असली कबाड़ / रीसाइक्लिंग सामग्री की स्पष्ट फोटो लें।")[0]}</p>
-</div>
-""", unsafe_allow_html=True)
+                    with st.container(border=True):
+                        st.error(f"**{tr('No Recyclable Scrap Detected', 'कोई पुनर्चक्रण योग्य कबाड़ नहीं मिला')[0]}**")
+                        st.markdown(f"**{tr('Detected in Photo:', 'फोटो में क्या दिखा:')[0]}** {mat_name}")
+                        st.write(obs_text)
+                        st.markdown(f":red[**{tr('Please upload or capture a clear photo of actual recyclable scrap material.', 'कृपया असली कबाड़ / रीसाइक्लिंग सामग्री की स्पष्ट फोटो लें।')[0]}**]")
                 elif ai_status in ("NO_KEY", "ERROR"):
                     st.warning(f"**{tr('Live Gemini Vision Unavailable', 'लाइव Gemini Vision अनुपलब्ध')[0]}:** {ai_error_msg}")
                     st.info(tr(
@@ -1953,45 +1944,28 @@ if current_role == "HOUSEHOLD":
                     )[0])
                 else:
                     is_mismatch = (ai_status == "MISMATCH")
-                    card_border = "#F59E0B" if is_mismatch else "rgba(16, 185, 129, 0.45)"
-                    card_bg = "#1F1707" if is_mismatch else "#062316"
-                    badge_bg = "rgba(245, 158, 11, 0.2)" if is_mismatch else "rgba(16, 185, 129, 0.25)"
-                    badge_color = "#FCD34D" if is_mismatch else "#34D399"
-                    badge_text = (
-                        tr(f"CATEGORY MISMATCH • {conf}%", f"श्रेणी अलग है • {conf}%")[0]
+                    status_label = (
+                        tr(f"CATEGORY MISMATCH ({conf}% confidence)", f"श्रेणी अलग है ({conf}% सटीकता)")[0]
                         if is_mismatch
-                        else (tr(f"DEMO SAMPLE • {conf}%", f"डेमो नमूना • {conf}%")[0] if ai_status == "BENCHMARK" else tr(f"GEMINI VERIFIED • {conf}%", f"GEMINI सत्यापित • {conf}%")[0])
+                        else (tr(f"DEMO SAMPLE ({conf}% confidence)", f"डेमो नमूना ({conf}% सटीकता)")[0] if ai_status == "BENCHMARK" else tr(f"GEMINI VERIFIED ({conf}% confidence)", f"GEMINI सत्यापित ({conf}% सटीकता)")[0])
                     )
-                    mismatch_banner = ""
-                    if is_mismatch:
-                        mismatch_banner = f'<div style="background:rgba(245, 158, 11, 0.15); border:1px solid #F59E0B; border-radius:8px; padding:8px; font-size:0.82rem; color:#FDE68A; margin-bottom:8px;"><b>{tr("Mismatch Notice:", "बेमेल सूचना:")[0]}</b> {tr(f"You selected {selected_cat[chr(115)+chr(104)+chr(111)+chr(114)+chr(116)+chr(95)+chr(110)+chr(97)+chr(109)+chr(101)]}, but Gemini Vision detected {mat_name} ({mat_key.upper()}). Rate and approx weight below reflect what was actually seen.", f"आपने {selected_cat[chr(115)+chr(104)+chr(111)+chr(114)+chr(116)+chr(95)+chr(110)+chr(97)+chr(109)+chr(101)]} चुना, लेकिन फोटो में {mat_name} दिखा। नीचे दर व अनुमानित वजन वास्तविक सामग्री के अनुसार हैं।")[0]}</div>'
-
-                    st.markdown(f"""
-<div style="background:{card_bg}; border:1px solid {card_border}; border-radius:14px; padding:16px; margin-top:12px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <b style="color:#6EE7B7; font-size:1.02rem;">{tr("AI Vision Scene Analysis:", "एआई विजन मॉडल का दृश्य विश्लेषण:")[0]}</b>
-        <span style="background:{badge_bg}; color:{badge_color}; padding:2px 8px; border-radius:999px; font-weight:800; font-size:11px; border:1px solid {badge_color};">
-            {badge_text}
-        </span>
-    </div>
-    <hr style="margin:8px 0; border-color:rgba(16, 185, 129, 0.25);">
-    {mismatch_banner}
-    <p style="color:#F4FDF8; font-size:0.9rem; margin-bottom:6px;"><b>{tr("Detected Material:", "पहचानी गई सामग्री:")[0]}</b> {html.escape(mat_name)}</p>
-    <p style="color:#E2E8F0; font-size:0.86rem; line-height:1.45; margin-bottom:8px;">"{obs_html}"</p>
-    <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.2); border-radius:8px; padding:8px; font-size:0.82rem; color:#A7F3D0; margin-bottom:8px;">
-        <b>{tr("Approx Weight Estimation Method:", "अनुमानित वजन कैसे आंका गया:")[0]}</b><br>
-        {tr("Estimated Range:", "अनुमानित सीमा:")[0]} <b>~{wt_min_approx}–{wt_max_approx} kg (approx)</b> (Midpoint: <b>~{calc_wt} kg approx</b>)<br>
-        <span style="color:#CBD5E1;">{wt_reason_html}</span>
-    </div>
-    <div style="background:#091A12; border:1px solid rgba(16, 185, 129, 0.2); border-radius:8px; padding:8px; font-size:0.82rem; color:#A7F3D0; margin-bottom:8px;">
-        <b>{tr("Approx Material Composition:", "अनुमानित सामग्री संरचना:")[0]}</b><br>
-        {comp_html}
-    </div>
-    <div style="background:#2A0D0D; border:1px solid #EF4444; border-radius:8px; padding:8px 10px; font-size:0.82rem; color:#F87171; font-weight:700;">
-        {guess_weight_red_note}
-    </div>
-</div>
-""", unsafe_allow_html=True)
+                    with st.container(border=True):
+                        st.markdown(f"**{tr('AI Vision Scene Analysis', 'एआई विजन मॉडल का दृश्य विश्लेषण')[0]}** — `{status_label}`")
+                        if is_mismatch:
+                            st.warning(tr(
+                                f"Mismatch Notice: You selected {selected_cat['short_name']}, but Gemini Vision detected {mat_name} ({mat_key.upper()}). Rate and approx weight below reflect what was actually seen.",
+                                f"बेमेल सूचना: आपने {selected_cat['short_name']} चुना, लेकिन फोटो में {mat_name} दिखा। नीचे दर व अनुमानित वजन वास्तविक सामग्री के अनुसार हैं।"
+                            )[0])
+                        st.markdown(f"**{tr('Detected Material:', 'पहचानी गई सामग्री:')[0]}** {mat_name}")
+                        st.write(obs_text)
+                        st.markdown(f"**{tr('Approx Weight Estimation:', 'अनुमानित वजन गणना:')[0]}** ~{wt_min_approx}–{wt_max_approx} kg (approx) | Midpoint: **~{calc_wt} kg (approx)**")
+                        st.caption(wt_reasoning_text)
+                        st.markdown(f"**{tr('Approx Material Composition:', 'अनुमानित सामग्री संरचना:')[0]}**")
+                        for comp_line in comp_breakdown.splitlines():
+                            cleaned = comp_line.strip().lstrip("•-* ").strip()
+                            if cleaned:
+                                st.markdown(f"- {cleaned}")
+                        st.markdown(f":red[**{guess_weight_red_note}**]")
             else:
                 st.markdown(f"""
                 <div style="background:rgba(16, 185, 129, 0.05); border:1px solid rgba(16, 185, 129, 0.35); border-radius:12px; padding:22px; text-align:center; margin-bottom:12px;">
