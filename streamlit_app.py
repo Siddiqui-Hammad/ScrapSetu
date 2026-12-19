@@ -230,6 +230,123 @@ def transcribe_voice_command_with_gemini(audio_bytes: bytes, mime_type: str = "a
     except Exception as err:
         return None, str(err)
 
+
+FACE_MATCH_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "is_valid_id_document": {"type": "boolean"},
+        "detected_document_type": {
+            "type": "string",
+            "enum": ["AADHAAR", "DRIVING_LICENCE", "OTHER_ID", "NOT_AN_ID"],
+        },
+        "has_face_on_id": {"type": "boolean"},
+        "has_live_face": {"type": "boolean"},
+        "is_match": {"type": "boolean"},
+        "similarity_pct": {"type": "number"},
+        "liveness_signal_pct": {"type": "number"},
+        "spoof_warning": {"type": "string"},
+        "extracted_full_name": {"type": "string"},
+        "extracted_masked_number": {"type": "string"},
+        "extracted_dob_or_validity": {"type": "string"},
+        "reasoning_en": {"type": "string"},
+        "reasoning_hi": {"type": "string"},
+    },
+    "required": [
+        "is_valid_id_document",
+        "detected_document_type",
+        "has_face_on_id",
+        "has_live_face",
+        "is_match",
+        "similarity_pct",
+        "liveness_signal_pct",
+        "spoof_warning",
+        "extracted_full_name",
+        "extracted_masked_number",
+        "extracted_dob_or_validity",
+        "reasoning_en",
+        "reasoning_hi",
+    ],
+}
+
+
+def verify_id_face_match_with_gemini(doc_bytes: bytes, live_bytes: bytes, doc_type_hint: str = "AADHAAR"):
+    """Compare an uploaded ID document (Image 1) against a live selfie (Image 2) using Gemini Vision.
+    Always masks ID numbers (last 4 digits only) for privacy. Returns (result_dict | None, error_str | None).
+    """
+    api_key = get_gemini_api_key()
+    if not api_key:
+        return None, "NO_API_KEY"
+
+    try:
+        from google import genai
+    except ImportError:
+        return None, "google-genai package is not installed."
+
+    def _encode_jpeg(raw: bytes) -> str:
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+        im.thumbnail((1024, 1024))
+        b = io.BytesIO()
+        im.save(b, format="JPEG", quality=85)
+        return base64.b64encode(b.getvalue()).decode("utf-8")
+
+    try:
+        doc_b64 = _encode_jpeg(doc_bytes)
+        live_b64 = _encode_jpeg(live_bytes)
+    except Exception as img_err:
+        return None, f"Could not process uploaded images: {img_err}"
+
+    prompt = f"""You are ScrapSetu KYC Visual Verification Assistant.
+You are given TWO images in order:
+- Image 1: Alleged government ID document (user selected: {doc_type_hint}).
+- Image 2: Alleged live selfie photograph of the applicant.
+
+Strict Rules:
+1. Be 100% honest and conservative. DO NOT claim a match if the two faces look like different people, or if either image is blurry, obstructed, or missing a clear face.
+2. First check Image 1:
+   - Is it actually an identity card/document (Aadhaar Card, Driving Licence, or other govt ID)? If not, set is_valid_id_document=false and detected_document_type="NOT_AN_ID".
+   - Is there a visible portrait face photo on the ID card? Set has_face_on_id accordingly.
+   - Extract visible text accurately. NEVER fabricate missing text; write "Not Visible" if unreadable.
+   - PRIVACY MANDATE: In extracted_masked_number, ALWAYS mask all leading digits and show ONLY the last 4 characters (e.g., "XXXX-XXXX-6621" for Aadhaar, or "XXXX-XXXX-0455" for DL). Never output a full Aadhaar number.
+3. Second check Image 2:
+   - Is there a clear human face? If it is a blank wall, object, animal, text screenshot, or no face, set has_live_face=false and is_match=false and similarity_pct=0.
+   - Check for obvious visual spoofing cues (phone bezel/screen moire patterns, printed paper edges, harsh flat screen glare). Put notes in spoof_warning (empty string "" if none spotted). Estimate liveness_signal_pct (0..100).
+4. Compare facial features between the ID portrait (Image 1) and the live selfie (Image 2): eyes spacing/shape, nose bridge, jawline, ears, eyebrows, mouth structure, approximate age consistency. Account reasonably for lighting, beard/hair, glasses, or age differences since ID photos can be older.
+   - Set is_match=true ONLY if is_valid_id_document, has_face_on_id, has_live_face are all true AND both images appear to show the same person (similarity_pct >= 65).
+   - Otherwise set is_match=false.
+5. Provide concise, clear reasoning in BOTH English (reasoning_en) and Hindi (reasoning_hi).
+6. Return ONLY valid JSON matching the schema."""
+
+    try:
+        client = genai.Client(api_key=api_key)
+        ix = client.interactions.create(
+            model="gemini-3.5-flash-lite",
+            input=[
+                {"type": "text", "text": prompt},
+                {"type": "image", "data": doc_b64, "mime_type": "image/jpeg"},
+                {"type": "image", "data": live_b64, "mime_type": "image/jpeg"},
+            ],
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": FACE_MATCH_SCHEMA,
+            },
+            store=False,
+            timeout=25.0,
+        )
+        raw_text = (ix.output_text or "").strip()
+        if raw_text.startswith("```"):
+            raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.DOTALL).strip()
+        parsed = json.loads(raw_text)
+        # Hard safety mask on Aadhaar numbers in case model forgot
+        num_val = str(parsed.get("extracted_masked_number", "Not Visible"))
+        digits_only = re.sub(r"\D", "", num_val)
+        if len(digits_only) >= 8 and "X" not in num_val.upper():
+            parsed["extracted_masked_number"] = f"XXXX-XXXX-{digits_only[-4:]}"
+        parsed["comparison_seal"] = "SHA256:" + hashlib.sha256(doc_bytes + live_bytes).hexdigest()
+        return parsed, None
+    except Exception as api_err:
+        return None, str(api_err)
+
 # -------------------------------------------------------------
 # 1. Page Configuration & Custom Luxury Dark SaaS Styling
 # -------------------------------------------------------------
@@ -3634,10 +3751,13 @@ elif current_role == "ADMIN":
 
         if load_aadhaar:
             st.session_state.bio_test_type = "AADHAAR"
+            st.session_state.pop("bio_last_result", None)
         elif load_dl:
             st.session_state.bio_test_type = "DL"
+            st.session_state.pop("bio_last_result", None)
         elif load_mismatch:
             st.session_state.bio_test_type = "MISMATCH"
+            st.session_state.pop("bio_last_result", None)
 
         bio_col1, bio_col2 = st.columns(2, gap="large")
 
@@ -3690,66 +3810,141 @@ elif current_role == "ADMIN":
         st.divider()
 
         if st.button(tr("Run AI Biometric Photo Match", "एआई बायोमेट्रिक फोटो मिलान चलाएं")[0], type="primary", width="stretch"):
-            with st.spinner(tr("Analyzing biometric landmarks, inter-pupillary distance, and document security watermark...", "बायोमेट्रिक लैंडमार्क, पुतलियों की दूरी और सुरक्षा वॉटरमार्क का विश्लेषण हो रहा है...")[0]):
-                time.sleep(0.6)
-                is_mismatch = (st.session_state.bio_test_type == "MISMATCH")
+            has_doc_real = (doc_upload is not None)
+            has_live_real = (live_img is not None)
+
+            if has_doc_real and has_live_real:
+                doc_bytes = doc_upload.getvalue()
+                live_bytes = live_img.getvalue()
+                doc_hint = "DRIVING_LICENCE" if ("Driving" in doc_choice or "ड्राइविंग" in doc_choice) else "AADHAAR"
+                cache_k = hashlib.sha256(doc_bytes + b"|" + live_bytes + b"|" + doc_hint.encode()).hexdigest()
+                if "bio_gemini_cache" not in st.session_state:
+                    st.session_state["bio_gemini_cache"] = {}
+                if cache_k in st.session_state["bio_gemini_cache"]:
+                    g_bio, g_bio_err = st.session_state["bio_gemini_cache"][cache_k]
+                else:
+                    with st.spinner(tr("Running real Gemini Vision face comparison & masked OCR extraction...", "Gemini Vision द्वारा वास्तविक चेहरा मिलान व मास्क्ड ओसीआर जांच हो रही है...")[0]):
+                        g_bio, g_bio_err = verify_id_face_match_with_gemini(doc_bytes, live_bytes, doc_hint)
+                    if g_bio is not None:
+                        st.session_state["bio_gemini_cache"][cache_k] = (g_bio, None)
+
+                if g_bio_err == "NO_API_KEY":
+                    st.session_state["bio_last_result"] = {"source": "ERROR", "error": tr("GEMINI_API_KEY is not configured in this environment. Cannot perform live Aadhaar/DL face matching.", "GEMINI_API_KEY सेट नहीं है। वास्तविक आधार/डीएल चेहरा मिलान संभव नहीं।")[0]}
+                elif g_bio_err or g_bio is None:
+                    st.session_state["bio_last_result"] = {"source": "ERROR", "error": str(g_bio_err or "Unknown verification error")}
+                else:
+                    st.session_state["bio_last_result"] = {
+                        "source": "GEMINI_LIVE",
+                        "is_valid_id": bool(g_bio.get("is_valid_id_document", False)),
+                        "doc_type": str(g_bio.get("detected_document_type", "OTHER_ID")),
+                        "has_face_on_id": bool(g_bio.get("has_face_on_id", False)),
+                        "has_live_face": bool(g_bio.get("has_live_face", False)),
+                        "is_mismatch": not bool(g_bio.get("is_match", False)),
+                        "score": round(float(g_bio.get("similarity_pct", 0.0)), 1),
+                        "liveness": round(float(g_bio.get("liveness_signal_pct", 0.0)), 1),
+                        "spoof_warning": str(g_bio.get("spoof_warning", "")).strip(),
+                        "ocr": {
+                            "document_type": str(g_bio.get("detected_document_type", "OTHER_ID")),
+                            "masked_document_number": str(g_bio.get("extracted_masked_number", "Not Visible")),
+                            "full_name": str(g_bio.get("extracted_full_name", "Not Visible")),
+                            "dob_or_validity": str(g_bio.get("extracted_dob_or_validity", "Not Visible")),
+                            "verification_mode": "AI Visual Comparison (Not UIDAI Government Auth)",
+                            "comparison_seal": str(g_bio.get("comparison_seal", "")),
+                        },
+                        "reasoning_en": str(g_bio.get("reasoning_en", "")),
+                        "reasoning_hi": str(g_bio.get("reasoning_hi", "")),
+                    }
+            elif has_doc_real != has_live_real:
                 st.session_state["bio_last_result"] = {
-                    "mode": st.session_state.bio_test_type,
-                    "is_mismatch": is_mismatch,
-                    "score": 34.2 if is_mismatch else (98.4 if st.session_state.bio_test_type == "DL" else 96.8),
-                    "liveness": 98.6,
+                    "source": "PARTIAL",
+                    "error": tr(
+                        "Please upload/capture BOTH the ID card photo AND the live selfie photo to run real face matching.",
+                        "वास्तविक चेहरा मिलान के लिए कृपया आईडी कार्ड फोटो और लाइव सेल्फी दोनों अपलोड/कैप्चर करें।"
+                    )[0],
                 }
+            else:
+                with st.spinner(tr("Running visual simulation preset...", "दृश्य सिमुलेशन डेमो चल रहा है...")[0]):
+                    time.sleep(0.3)
+                    is_mismatch = (st.session_state.bio_test_type == "MISMATCH")
+                    st.session_state["bio_last_result"] = {
+                        "source": "DEMO_SIM",
+                        "mode": st.session_state.bio_test_type,
+                        "is_mismatch": is_mismatch,
+                        "score": 34.2 if is_mismatch else (98.4 if st.session_state.bio_test_type == "DL" else 96.8),
+                        "liveness": 98.6,
+                    }
 
         bio_res = st.session_state.get("bio_last_result")
         if bio_res:
-            is_mismatch = bio_res["is_mismatch"]
-            score = bio_res["score"]
-            liveness = bio_res["liveness"]
+            src = bio_res.get("source", "DEMO_SIM")
+            if src in ("ERROR", "PARTIAL"):
+                st.warning(bio_res["error"])
+            else:
+                is_mismatch = bio_res["is_mismatch"]
+                score = bio_res["score"]
+                liveness = bio_res["liveness"]
 
-            if not is_mismatch:
-                st.success("**" + tr(f"Biometric Face Match Confirmed! (Similarity Score: {score}%)", f"बायोमेट्रिक चेहरा मिलान सफल! (समानता स्कोर: {score}%)")[0] + "**")
+                if src == "DEMO_SIM":
+                    st.info(tr("DEMO SIMULATION RESULT — Upload both a real Aadhaar/DL card image and a real live selfie above to run live AI face comparison.", "डेमो सिमुलेशन परिणाम — वास्तविक AI चेहरा मिलान के लिए ऊपर असली आईडी कार्ड और लाइव सेल्फी दोनों अपलोड करें।")[0])
+                else:
+                    st.caption(tr("Live AI Visual Face Comparison powered by Gemini Vision (for admin review — not live UIDAI government biometric authentication).", "Gemini Vision द्वारा लाइव AI दृश्य चेहरा मिलान (केवल एडमिन समीक्षा हेतु — आधिकारिक UIDAI प्रमाणीकरण नहीं)।")[0])
+
+                if src == "GEMINI_LIVE" and not bio_res.get("is_valid_id"):
+                    st.error(tr(f"Invalid ID Document: Image 1 does not appear to be a valid Aadhaar Card or Driving Licence ({bio_res.get('doc_type')}).", f"अमान्य दस्तावेज: छवि 1 एक मान्य आधार कार्ड या ड्राइविंग लाइसेंस नहीं लगती ({bio_res.get('doc_type')})।")[0])
+                elif src == "GEMINI_LIVE" and (not bio_res.get("has_face_on_id") or not bio_res.get("has_live_face")):
+                    st.error(tr("Missing Clear Face: A clear face could not be detected in one or both uploaded images. Please upload well-lit, unobstructed photos.", "स्पष्ट चेहरा नहीं मिला: एक या दोनों तस्वीरों में स्पष्ट चेहरा दिखाई नहीं दिया। कृपया साफ फोटो अपलोड करें।")[0])
+                elif not is_mismatch:
+                    st.success("**" + tr(f"Face Match Confirmed! (Similarity Score: {score}%)", f"चेहरा मिलान सफल! (समानता स्कोर: {score}%)")[0] + "**")
+                else:
+                    st.error("**" + tr(f"Face Mismatch Detected (Similarity Score: {score}%)", f"चेहरा बेमेल का पता चला (समानता स्कोर: {score}%)")[0] + "**")
+
+                if src == "GEMINI_LIVE" and bio_res.get("spoof_warning"):
+                    st.warning(f"**{tr('Spoof / Quality Alert:', 'स्पूफ / गुणवत्ता चेतावनी:')[0]}** {bio_res['spoof_warning']}")
+
                 b1, b2, b3 = st.columns(3)
                 with b1:
-                    st.metric(tr("Facial Match", "चेहरा समानता")[0], f"{score}%", tr("High Confidence", "उच्च सटीकता")[0])
+                    st.metric(tr("Facial Similarity", "चेहरा समानता")[0], f"{score}%", tr("Matched", "मेल खाया")[0] if not is_mismatch else tr("Mismatch", "बेमेल")[0])
                 with b2:
-                    st.metric(tr("Liveness Score", "जीवंतता स्कोर")[0], f"{liveness}%", tr("Anti-Spoof Passed", "एंटी-स्पूफ सफल")[0])
+                    st.metric(tr("Liveness Signal", "जीवंतता संकेत")[0], f"{liveness}%", tr("Visual Check", "दृश्य जांच")[0])
                 with b3:
-                    st.metric(tr("Audit Status", "ऑडिट स्थिति")[0], "VERIFIED", tr("E-KYC Passed", "ई-केवाईसी सफल")[0])
+                    st.metric(tr("Audit Status", "ऑडिट स्थिति")[0], "MATCHED" if not is_mismatch else "FLAGGED", tr("Live AI", "लाइव AI")[0] if src == "GEMINI_LIVE" else "DEMO")
 
-                st.markdown("##### " + tr("OCR Extracted Credentials:", "ओसीआर द्वारा निकाले गए विवरण:")[0])
-                if bio_res["mode"] == "DL":
-                    st.json({
-                        "document_type": "DRIVING_LICENCE",
-                        "document_number": "RJ-14-2022-00455",
-                        "full_name": "Shyam Sundar Sharma",
-                        "vehicle_class": "LMV-TR (Commercial Transport)",
-                        "valid_until": "13/07/2035",
-                        "issue_authority": "Ministry of Road Transport & Highways",
-                        "biometric_seal": "SHA256:49aa1b3398fe11cde88290145fa30b"
-                    })
+                if src == "GEMINI_LIVE":
+                    reason_txt = bio_res.get("reasoning_hi") if is_hi else bio_res.get("reasoning_en")
+                    if reason_txt:
+                        st.write(f"**{tr('AI Comparison Notes:', 'AI मिलान विवरण:')[0]}** {reason_txt}")
+                    st.markdown("##### " + tr("OCR Extracted Credentials (Privacy-Masked):", "ओसीआर द्वारा निकाले गए विवरण (मास्क्ड):")[0])
+                    st.json(bio_res["ocr"])
+                elif not is_mismatch:
+                    st.markdown("##### " + tr("Demo Extracted Credentials:", "डेमो विवरण:")[0])
+                    if bio_res.get("mode") == "DL":
+                        st.json({
+                            "document_type": "DRIVING_LICENCE (DEMO)",
+                            "document_number": "XXXX-XXXX-0455",
+                            "full_name": "Shyam Sundar Sharma",
+                            "vehicle_class": "LMV-TR (Commercial Transport)",
+                            "valid_until": "13/07/2035",
+                        })
+                    else:
+                        st.json({
+                            "document_type": "AADHAAR (DEMO)",
+                            "document_number": "XXXX-XXXX-6621",
+                            "full_name": "Ramesh Kumar Sahu",
+                            "dob": "15/08/1988",
+                            "gender": "Male",
+                        })
+
+                if not is_mismatch:
+                    if st.button(tr("Authorize Partner in Platform Registry Now", "साथी को प्लेटफॉर्म रजिस्ट्री में अधिकृत करें")[0], width="stretch"):
+                        st.session_state.audit_logs.insert(0, {
+                            "action": "AI_PHOTO_MATCH_VERIFIED",
+                            "user": st.session_state.user_name,
+                            "details": f"{'Live Gemini' if src == 'GEMINI_LIVE' else 'Demo'} face match approved ({score}%)",
+                            "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                        })
+                        st.success(tr("Partner credentials activated across all doorstep collection zones!", "साथी क्रेडेंशियल सभी डोरस्टेप संग्रह क्षेत्रों में सक्रिय हुए!")[0])
                 else:
-                    st.json({
-                        "document_type": "AADHAAR",
-                        "document_number": "4129 6638 6621",
-                        "full_name": "Ramesh Kumar Sahu",
-                        "dob": "15/08/1988",
-                        "gender": "Male",
-                        "address": "Jaipur, Rajasthan - 302015",
-                        "issue_authority": "UIDAI",
-                        "biometric_seal": "SHA256:7f8a92b9381c0029adbe991a0f8b1c"
-                    })
-
-                if st.button(tr("Authorize Partner in Platform Registry Now", "साथी को प्लेटफॉर्म रजिस्ट्री में अधिकृत करें")[0], width="stretch"):
-                    st.session_state.audit_logs.insert(0, {
-                        "action": "AI_PHOTO_MATCH_VERIFIED",
-                        "user": st.session_state.user_name,
-                        "details": f"Biometric photo match approved with score {score}%",
-                        "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-                    })
-                    st.success(tr("Partner credentials activated across all doorstep collection zones!", "साथी क्रेडेंशियल सभी डोरस्टेप संग्रह क्षेत्रों में सक्रिय हुए!")[0])
-            else:
-                st.error("**" + tr(f"Biometric Mismatch Detected (Similarity Score: {score}%)", f"बायोमेट्रिक बेमेल का पता चला (समानता स्कोर: {score}%)")[0] + "**")
-                st.warning(tr("The facial geometry on the live photograph does not align with the government ID card photograph. Request document re-upload.", "लाइव फोटो का चेहरा सरकारी पहचान पत्र के चेहरे से मेल नहीं खाता। दस्तावेज पुनः अपलोड करने का अनुरोध करें।")[0])
+                    st.warning(tr("The face in the live photograph does not match the ID card photo (or quality/document check failed). Request document re-upload.", "लाइव फोटो का चेहरा सरकारी पहचान पत्र के चेहरे से मेल नहीं खाता। दस्तावेज पुनः अपलोड करने का अनुरोध करें।")[0])
 
     with a_tab2:
         st.markdown("#### " + tr("Mandi Benchmark Rate Editor", "मंडी बेंचमार्क थोक दर संपादक")[0])
